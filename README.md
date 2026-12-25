@@ -79,6 +79,14 @@ Health & readiness endpoints:
 - Liveness: `GET http://localhost:5000/api/health`
 - Readiness: `GET http://localhost:5000/api/health/ready`
 
+### 5. Frontend Production Build
+
+```bash
+cd client
+npm run build
+```
+The production bundle is generated in `client/dist/`.
+
 ## Automated Test Suites
 
 Run from `server/` (requires a running MongoDB instance configured in `server/.env`):
