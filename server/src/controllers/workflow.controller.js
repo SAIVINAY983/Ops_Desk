@@ -1,5 +1,6 @@
 import * as workflowEngine from '../services/workflowEngine.service.js';
 import * as workflowRuleService from '../services/workflowRule.service.js';
+import { runScheduledSweep } from '../jobs/automationScheduler.js';
 import {
   validateCreateWorkflowInput,
   validateDryRunInput,
@@ -106,12 +107,13 @@ export const listExecutions = async (req, res, next) => {
 
 export const runSlaSweep = async (_req, res, next) => {
   try {
-    const slaResult = await workflowEngine.runSlaBreachSweep();
-    const retryResult = await workflowEngine.runRetrySweep();
+    const result = await runScheduledSweep();
     res.status(200).json({
       success: true,
-      message: 'SLA and retry sweep completed.',
-      data: { slaResult, retryResult },
+      message: result.skipped ? 'Sweep already in progress.' : 'SLA and retry sweep completed.',
+      data: result.skipped
+        ? { skipped: true, slaResult: {}, retryResult: {} }
+        : { slaResult: result.slaResult, retryResult: result.retryResult },
     });
   } catch (error) {
     next(error);

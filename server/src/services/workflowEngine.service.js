@@ -4,8 +4,14 @@ import User, { USER_ROLES } from '../models/User.js';
 import WorkflowExecution from '../models/WorkflowExecution.js';
 import WorkflowRule from '../models/WorkflowRule.js';
 import { AppError } from '../utils/AppError.js';
-import { STOPPED_INCIDENT_SLA_STATUSES } from '../utils/incidentSla.js';
-import { STOPPED_SLA_STATUSES } from '../utils/sla.js';
+import {
+  INCIDENT_APPROACHING_SLA_MS,
+  STOPPED_INCIDENT_SLA_STATUSES,
+} from '../utils/incidentSla.js';
+import {
+  APPROACHING_SLA_MS,
+  STOPPED_SLA_STATUSES,
+} from '../utils/sla.js';
 import * as incidentService from './incident.service.js';
 import * as notificationService from './notification.service.js';
 import * as ticketService from './ticket.service.js';
@@ -193,9 +199,70 @@ export const processEvent = async ({
 
 export const runSlaBreachSweep = async () => {
   const now = new Date();
+  const ticketApproachingCutoff = new Date(now.getTime() + APPROACHING_SLA_MS);
+  const incidentApproachingCutoff = new Date(now.getTime() + INCIDENT_APPROACHING_SLA_MS);
+
+  let approachingTickets = 0;
+  let approachingIncidents = 0;
   let breachedTickets = 0;
   let breachedIncidents = 0;
 
+  // 1. Approaching-SLA notifications for assigned engineers on active Tickets
+  while (true) {
+    const ticket = await Ticket.findOneAndUpdate(
+      {
+        status: { $nin: STOPPED_SLA_STATUSES },
+        assignedTo: { $ne: null },
+        slaDeadline: { $gte: now, $lte: ticketApproachingCutoff },
+        slaApproachingNotifiedAt: null,
+      },
+      { $set: { slaApproachingNotifiedAt: now } },
+      { returnDocument: 'after' }
+    );
+    if (!ticket) break;
+    approachingTickets += 1;
+
+    await notificationService.createNotifications({
+      recipientId: ticket.assignedTo,
+      title: `SLA Approaching: ${ticket.ticketNumber}`,
+      message: `Ticket "${ticket.title}" (${ticket.priority}) is approaching its SLA deadline.`,
+      type: 'SLA_APPROACHING',
+      targetType: 'Ticket',
+      targetId: ticket._id,
+    });
+  }
+
+  // 2. Approaching-SLA notifications for assigned owner/commander on active Incidents
+  while (true) {
+    const incident = await Incident.findOneAndUpdate(
+      {
+        status: { $nin: STOPPED_INCIDENT_SLA_STATUSES },
+        $or: [{ owner: { $ne: null } }, { commander: { $ne: null } }],
+        slaDeadline: { $gte: now, $lte: incidentApproachingCutoff },
+        slaApproachingNotifiedAt: null,
+      },
+      { $set: { slaApproachingNotifiedAt: now } },
+      { returnDocument: 'after' }
+    );
+    if (!incident) break;
+    approachingIncidents += 1;
+
+    const recipients = new Set(
+      [incident.owner, incident.commander].filter(Boolean).map((id) => String(id))
+    );
+    for (const recipientId of recipients) {
+      await notificationService.createNotifications({
+        recipientId,
+        title: `Incident SLA Approaching: ${incident.incidentNumber}`,
+        message: `Incident "${incident.title}" (${incident.priority}) is approaching its SLA deadline.`,
+        type: 'SLA_APPROACHING',
+        targetType: 'Incident',
+        targetId: incident._id,
+      });
+    }
+  }
+
+  // 3. Breached-SLA notifications for Administrators + workflow rules on active Tickets
   while (true) {
     const ticket = await Ticket.findOneAndUpdate(
       {
@@ -209,6 +276,15 @@ export const runSlaBreachSweep = async () => {
     if (!ticket) break;
     breachedTickets += 1;
 
+    await notificationService.createNotifications({
+      recipientRole: USER_ROLES.ADMIN,
+      title: `SLA Breached: ${ticket.ticketNumber}`,
+      message: `Ticket "${ticket.title}" (${ticket.priority}) has breached its SLA deadline.`,
+      type: 'SLA_BREACH',
+      targetType: 'Ticket',
+      targetId: ticket._id,
+    });
+
     await processEvent({
       trigger: 'ticket.slaBreached',
       targetType: 'Ticket',
@@ -219,6 +295,7 @@ export const runSlaBreachSweep = async () => {
     });
   }
 
+  // 4. Breached-SLA notifications for Administrators + workflow rules on active Incidents
   while (true) {
     const incident = await Incident.findOneAndUpdate(
       {
@@ -232,6 +309,15 @@ export const runSlaBreachSweep = async () => {
     if (!incident) break;
     breachedIncidents += 1;
 
+    await notificationService.createNotifications({
+      recipientRole: USER_ROLES.ADMIN,
+      title: `Incident SLA Breached: ${incident.incidentNumber}`,
+      message: `Incident "${incident.title}" (${incident.priority}) has breached its SLA deadline.`,
+      type: 'SLA_BREACH',
+      targetType: 'Incident',
+      targetId: incident._id,
+    });
+
     await processEvent({
       trigger: 'incident.slaBreached',
       targetType: 'Incident',
@@ -242,7 +328,12 @@ export const runSlaBreachSweep = async () => {
     });
   }
 
-  return { breachedTickets, breachedIncidents };
+  return {
+    approachingTickets,
+    approachingIncidents,
+    breachedTickets,
+    breachedIncidents,
+  };
 };
 
 export const runRetrySweep = async () => {

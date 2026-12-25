@@ -7,6 +7,7 @@ import {
 
 let listenersRegistered = false;
 let schedulerTimer = null;
+let isSweepRunning = false;
 
 const safeRun = (label, fn) => async (payload) => {
   try {
@@ -105,6 +106,21 @@ export const registerWorkflowListeners = () => {
   );
 };
 
+export const runScheduledSweep = async () => {
+  if (isSweepRunning) {
+    return { skipped: true, reason: 'sweep_already_running' };
+  }
+
+  isSweepRunning = true;
+  try {
+    const slaResult = await runSlaBreachSweep();
+    const retryResult = await runRetrySweep();
+    return { skipped: false, slaResult, retryResult };
+  } finally {
+    isSweepRunning = false;
+  }
+};
+
 export const startAutomationScheduler = () => {
   registerWorkflowListeners();
   if (schedulerTimer) return;
@@ -112,8 +128,7 @@ export const startAutomationScheduler = () => {
   const intervalMs = Number(process.env.SLA_MONITOR_INTERVAL_MS) || 60000;
   schedulerTimer = setInterval(async () => {
     try {
-      await runSlaBreachSweep();
-      await runRetrySweep();
+      await runScheduledSweep();
     } catch (err) {
       console.error('[AutomationScheduler]', err.message);
     }

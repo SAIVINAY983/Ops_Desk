@@ -21,7 +21,7 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['WORKFLOW', 'SLA_BREACH', 'ASSIGNMENT', 'MAJOR_INCIDENT'],
+      enum: ['WORKFLOW', 'SLA_APPROACHING', 'SLA_BREACH', 'ASSIGNMENT', 'MAJOR_INCIDENT'],
       default: 'WORKFLOW',
     },
     targetType: {
