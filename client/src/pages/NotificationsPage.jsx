@@ -55,7 +55,7 @@ function NotificationsPage() {
       ) : (
         <div className="stack-lg">
           {notifications.map((n) => (
-            <div key={n._id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
+            <div key={n._id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
               <div>
                 <div style={{ fontWeight: n.isRead ? 500 : 700 }}>{n.title}</div>
                 <p style={{ margin: '0.25rem 0' }}>{n.message}</p>
