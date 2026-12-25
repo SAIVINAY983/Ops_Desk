@@ -31,7 +31,10 @@ export const errorHandler = (err, req, res, _next) => {
   } else if (err.code === 11000) {
     statusCode = 409;
     const field = Object.keys(err.keyPattern || {})[0] || 'field';
-    message = `An account with this ${field} already exists.`;
+    message =
+      field === 'ticket'
+        ? 'Feedback has already been submitted for this ticket.'
+        : `A record with this ${field} already exists.`;
   } else if (err.name === 'TokenExpiredError') {
     statusCode = 401;
     message = 'Authentication token has expired.';

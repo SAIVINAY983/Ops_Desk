@@ -11,6 +11,10 @@ import {
   updateTicketRequest,
   updateTicketStatusRequest,
 } from '../services/ticketService';
+import {
+  getFeedbackByTicketRequest,
+  submitFeedbackRequest,
+} from '../services/feedbackService';
 import SlaBadge from '../components/SlaBadge';
 import {
   TICKET_PRIORITIES,
@@ -37,6 +41,12 @@ function TicketDetailPage() {
   const [commentText, setCommentText] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const [feedback, setFeedback] = useState(null);
+  const [rating, setRating] = useState(0);
+  const [feedbackComment, setFeedbackComment] = useState('');
+  const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
+  const [feedbackError, setFeedbackError] = useState('');
+
   const loadDetail = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -58,6 +68,16 @@ function TicketDetailPage() {
   useEffect(() => {
     loadDetail();
   }, [loadDetail]);
+
+  useEffect(() => {
+    const ticketStatus = detail?.ticket?.status;
+    if (!['Resolved', 'Closed'].includes(ticketStatus)) return;
+    if (user?.role !== 'EMPLOYEE' && user?.role !== 'ADMIN') return;
+
+    getFeedbackByTicketRequest(id)
+      .then((res) => setFeedback(res.data?.feedback || null))
+      .catch(() => {});
+  }, [id, detail?.ticket?.status, user?.role]);
 
   useEffect(() => {
     if (user?.role !== 'ADMIN') return;
@@ -123,6 +143,32 @@ function TicketDetailPage() {
       showError(getErrorMessage(err, 'Failed to post comment.'));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleFeedbackSubmit = async (e) => {
+    e.preventDefault();
+    setFeedbackError('');
+    if (rating < 1 || rating > 5) {
+      setFeedbackError('Please select a rating from 1 to 5 stars.');
+      return;
+    }
+
+    setFeedbackSubmitting(true);
+    try {
+      const res = await submitFeedbackRequest({
+        ticketId: id,
+        rating,
+        comment: feedbackComment.trim(),
+      });
+      setFeedback(res.data?.feedback || null);
+      showSuccess('Thank you! Your feedback has been submitted.');
+    } catch (err) {
+      const msg = getErrorMessage(err, 'Failed to submit feedback.');
+      setFeedbackError(msg);
+      showError(msg);
+    } finally {
+      setFeedbackSubmitting(false);
     }
   };
 
@@ -216,6 +262,83 @@ function TicketDetailPage() {
               </div>
             </form>
           </div>
+
+          {['Resolved', 'Closed'].includes(ticket.status) &&
+            (user?.role === 'EMPLOYEE' || user?.role === 'ADMIN') && (
+              <div className="card">
+                <h3 className="card-heading">Service Feedback &amp; Rating</h3>
+                {feedback ? (
+                  <div className="stack-lg" style={{ gap: '0.5rem' }}>
+                    <div style={{ fontSize: '1.25rem', color: '#C18A42' }}>
+                      {'★'.repeat(feedback.rating)}{'☆'.repeat(5 - feedback.rating)}{' '}
+                      <span style={{ fontSize: '0.9rem', color: 'var(--text)' }}>
+                        ({feedback.rating}/5)
+                      </span>
+                    </div>
+                    {feedback.comment && (
+                      <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{feedback.comment}</p>
+                    )}
+                    <small className="muted">
+                      Submitted on {formatDateTime(feedback.createdAt)}
+                    </small>
+                  </div>
+                ) : user?.role === 'EMPLOYEE' &&
+                  String(ticket.createdBy?._id || ticket.createdBy) === String(user?._id) ? (
+                  <form onSubmit={handleFeedbackSubmit} className="form-stack">
+                    {feedbackError && (
+                      <div className="alert alert-error" role="alert">
+                        {feedbackError}
+                      </div>
+                    )}
+                    <div className="form-group">
+                      <label>Rating</label>
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
+                            onClick={() => setRating(star)}
+                            style={{
+                              fontSize: '1.5rem',
+                              background: 'none',
+                              border: 'none',
+                              cursor: 'pointer',
+                              color: star <= rating ? '#C18A42' : '#D8CFC2',
+                              padding: '0 0.15rem',
+                            }}
+                          >
+                            ★
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="feedbackComment">Optional Comment (max 1000 chars)</label>
+                      <textarea
+                        id="feedbackComment"
+                        rows={3}
+                        maxLength={1000}
+                        placeholder="Share how your issue was handled..."
+                        value={feedbackComment}
+                        onChange={(e) => setFeedbackComment(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <button
+                        type="submit"
+                        className="btn btn-primary"
+                        disabled={feedbackSubmitting}
+                      >
+                        {feedbackSubmitting ? 'Submitting...' : 'Submit Feedback'}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <p className="muted" style={{ margin: 0 }}>No feedback submitted yet.</p>
+                )}
+              </div>
+            )}
         </div>
 
         <div className="stack-lg">
