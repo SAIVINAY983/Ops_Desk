@@ -100,6 +100,14 @@ const ticketSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    slaDeadline: {
+      type: Date,
+      required: true,
+    },
+    slaBreached: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,
@@ -109,6 +117,7 @@ const ticketSchema = new mongoose.Schema(
 ticketSchema.index({ createdBy: 1, createdAt: -1 });
 ticketSchema.index({ assignedTo: 1, status: 1, createdAt: -1 });
 ticketSchema.index({ status: 1, priority: 1, createdAt: -1 });
+ticketSchema.index({ slaDeadline: 1, status: 1 });
 ticketSchema.index({ createdAt: -1 });
 
 export const generateNextTicketNumber = async () => {

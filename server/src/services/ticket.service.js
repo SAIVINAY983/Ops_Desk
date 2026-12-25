@@ -3,10 +3,22 @@ import Comment from '../models/Comment.js';
 import TicketActivity from '../models/TicketActivity.js';
 import User, { USER_ROLES } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import {
+  APPROACHING_SLA_MS,
+  STOPPED_SLA_STATUSES,
+  calculateSlaDeadline,
+  computeSlaMeta,
+} from '../utils/sla.js';
 
 const USER_POPULATE_FIELDS = 'name email role';
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const serializeTicket = (ticketDoc, now = new Date()) => {
+  const obj = typeof ticketDoc.toObject === 'function' ? ticketDoc.toObject() : { ...ticketDoc };
+  obj.sla = computeSlaMeta(obj, now);
+  return obj;
+};
 
 const recordActivity = async ({ ticketId, performedBy, action, previousValue = null, newValue = null }) =>
   TicketActivity.create({
@@ -32,12 +44,16 @@ const assertTicketAccess = (ticket, user) => {
 
 export const createTicket = async (input, user) => {
   const ticketNumber = await generateNextTicketNumber();
+  const now = new Date();
+  const slaDeadline = calculateSlaDeadline(now, input.priority);
 
   const ticket = await Ticket.create({
     ...input,
     ticketNumber,
     createdBy: user._id,
     status: 'Open',
+    slaDeadline,
+    slaBreached: false,
   });
 
   await recordActivity({
@@ -49,20 +65,47 @@ export const createTicket = async (input, user) => {
       category: ticket.category,
       priority: ticket.priority,
       status: ticket.status,
+      slaDeadline,
     },
   });
 
-  return Ticket.findById(ticket._id)
+  const populated = await Ticket.findById(ticket._id)
     .populate('createdBy', USER_POPULATE_FIELDS)
     .populate('assignedTo', USER_POPULATE_FIELDS);
+
+  return serializeTicket(populated);
 };
 
 export const listTickets = async ({ filters, page, limit, sort }, user) => {
   const queryFilter = {};
+  const now = new Date();
 
   if (filters.status) queryFilter.status = filters.status;
   if (filters.priority) queryFilter.priority = filters.priority;
   if (filters.category) queryFilter.category = filters.category;
+
+  if (filters.sla === 'overdue') {
+    queryFilter.status = filters.status
+      ? filters.status
+      : { $nin: STOPPED_SLA_STATUSES };
+    if (STOPPED_SLA_STATUSES.includes(filters.status)) {
+      queryFilter.slaBreached = true;
+    } else {
+      queryFilter.slaDeadline = { $lt: now };
+    }
+  } else if (filters.sla === 'approaching') {
+    queryFilter.status = filters.status
+      ? filters.status
+      : { $nin: STOPPED_SLA_STATUSES };
+    if (STOPPED_SLA_STATUSES.includes(filters.status)) {
+      queryFilter._id = null; // Stopped tickets cannot be approaching deadline
+    } else {
+      queryFilter.slaDeadline = {
+        $gte: now,
+        $lte: new Date(now.getTime() + APPROACHING_SLA_MS),
+      };
+    }
+  }
 
   if (filters.search) {
     const regex = new RegExp(escapeRegex(filters.search), 'i');
@@ -93,7 +136,7 @@ export const listTickets = async ({ filters, page, limit, sort }, user) => {
   const totalPages = Math.ceil(totalRecords / limit) || 1;
 
   return {
-    tickets,
+    tickets: tickets.map((t) => serializeTicket(t, now)),
     pagination: {
       totalRecords,
       currentPage: page,
@@ -123,7 +166,7 @@ export const getTicketById = async (ticketId, user) => {
       .sort({ createdAt: 1 }),
   ]);
 
-  return { ticket, comments, activities };
+  return { ticket: serializeTicket(ticket), comments, activities };
 };
 
 export const updateTicket = async (ticketId, updates, user) => {
@@ -150,6 +193,12 @@ export const updateTicket = async (ticketId, updates, user) => {
     }
   }
 
+  // Documented SLA recalculation rule:
+  // When priority changes on an active ticket, recalculate slaDeadline from createdAt.
+  if (changedFields.priority !== undefined && !STOPPED_SLA_STATUSES.includes(ticket.status)) {
+    ticket.slaDeadline = calculateSlaDeadline(ticket.createdAt, changedFields.priority);
+  }
+
   await ticket.save();
 
   if (changedFields.priority !== undefined) {
@@ -174,9 +223,11 @@ export const updateTicket = async (ticketId, updates, user) => {
     });
   }
 
-  return Ticket.findById(ticket._id)
+  const populated = await Ticket.findById(ticket._id)
     .populate('createdBy', USER_POPULATE_FIELDS)
     .populate('assignedTo', USER_POPULATE_FIELDS);
+
+  return serializeTicket(populated);
 };
 
 export const assignTicket = async (ticketId, engineerId, adminUser) => {
@@ -221,9 +272,11 @@ export const assignTicket = async (ticketId, engineerId, adminUser) => {
     });
   }
 
-  return Ticket.findById(ticket._id)
+  const populated = await Ticket.findById(ticket._id)
     .populate('createdBy', USER_POPULATE_FIELDS)
     .populate('assignedTo', USER_POPULATE_FIELDS);
+
+  return serializeTicket(populated);
 };
 
 export const updateTicketStatus = async (ticketId, { status, resolutionNotes }, user) => {
@@ -235,17 +288,23 @@ export const updateTicketStatus = async (ticketId, { status, resolutionNotes }, 
   assertTicketAccess(ticket, user);
 
   const previousStatus = ticket.status;
+  const now = new Date();
   ticket.status = status;
 
   if (resolutionNotes !== undefined) {
     ticket.resolutionNotes = resolutionNotes;
   }
 
-  if (status === 'Resolved' && !ticket.resolvedAt) {
-    ticket.resolvedAt = new Date();
-  }
-  if (status === 'Closed' && !ticket.closedAt) {
-    ticket.closedAt = new Date();
+  if (status === 'Resolved') {
+    if (!ticket.resolvedAt) ticket.resolvedAt = now;
+    ticket.slaBreached = ticket.slaDeadline ? ticket.resolvedAt > ticket.slaDeadline : false;
+  } else if (status === 'Closed') {
+    if (!ticket.closedAt) ticket.closedAt = now;
+    const stopTime = ticket.resolvedAt || ticket.closedAt;
+    ticket.slaBreached = ticket.slaDeadline ? stopTime > ticket.slaDeadline : false;
+  } else {
+    // Reopened ticket resumes active SLA tracking
+    ticket.slaBreached = false;
   }
 
   await ticket.save();
@@ -260,9 +319,11 @@ export const updateTicketStatus = async (ticketId, { status, resolutionNotes }, 
     });
   }
 
-  return Ticket.findById(ticket._id)
+  const populated = await Ticket.findById(ticket._id)
     .populate('createdBy', USER_POPULATE_FIELDS)
     .populate('assignedTo', USER_POPULATE_FIELDS);
+
+  return serializeTicket(populated, now);
 };
 
 export const addComment = async (ticketId, { message }, user) => {

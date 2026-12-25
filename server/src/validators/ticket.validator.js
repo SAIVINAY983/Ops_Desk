@@ -173,6 +173,14 @@ export const validateTicketListQuery = (query = {}) => {
     filters.assignedTo = validateObjectId(String(query.assignedTo).trim(), 'assignedTo');
   }
 
+  if (query.sla) {
+    const sla = String(query.sla).trim().toLowerCase();
+    if (!['overdue', 'approaching'].includes(sla)) {
+      throw new AppError('Invalid SLA filter. Expected "overdue" or "approaching".', 400);
+    }
+    filters.sla = sla;
+  }
+
   if (query.search) {
     filters.search = String(query.search).trim();
   }

@@ -12,8 +12,17 @@ function AppLayout() {
     navigate('/login', { replace: true });
   };
 
+  const ticketLabel =
+    user?.role === 'ADMIN'
+      ? 'All Tickets'
+      : user?.role === 'ENGINEER'
+      ? 'Assigned Tickets'
+      : 'My Tickets';
+
   const navItems = [
     { to: '/dashboard', label: 'Dashboard', roles: ['EMPLOYEE', 'ENGINEER', 'ADMIN'] },
+    { to: '/tickets', label: ticketLabel, roles: ['EMPLOYEE', 'ENGINEER', 'ADMIN'], end: true },
+    { to: '/tickets/new', label: 'Create Ticket', roles: ['EMPLOYEE', 'ADMIN'] },
     { to: '/admin/users', label: 'User Directory', roles: ['ADMIN'] },
   ].filter((item) => item.roles.includes(user?.role));
 
@@ -33,6 +42,7 @@ function AppLayout() {
             <NavLink
               key={item.to}
               to={item.to}
+              end={item.end}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >

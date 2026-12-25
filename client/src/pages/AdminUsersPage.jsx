@@ -1,36 +1,67 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../context/ToastContext';
 import { getErrorMessage } from '../services/api';
-import { getUsersRequest } from '../services/authService';
+import { listUsersRequest, updateUserRequest } from '../services/ticketService';
 
 function AdminUsersPage() {
+  const { user: currentUser } = useAuth();
+  const { showSuccess, showError } = useToast();
   const [users, setUsers] = useState([]);
+  const [roleFilter, setRoleFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await listUsersRequest(roleFilter ? { role: roleFilter } : {});
+      setUsers(res.data?.users || []);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to load users.'));
+    } finally {
+      setLoading(false);
+    }
+  }, [roleFilter]);
+
   useEffect(() => {
-    let active = true;
+    loadUsers();
+  }, [loadUsers]);
 
-    getUsersRequest()
-      .then((res) => {
-        if (active) setUsers(res.data?.users || []);
-      })
-      .catch((err) => {
-        if (active) setError(getErrorMessage(err, 'Failed to load users.'));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+  const handleRoleChange = async (id, role) => {
+    try {
+      await updateUserRequest(id, { role });
+      showSuccess(`User role updated to ${role}.`);
+      await loadUsers();
+    } catch (err) {
+      showError(getErrorMessage(err, 'Failed to update role.'));
+    }
+  };
 
-    return () => {
-      active = false;
-    };
-  }, []);
+  const handleToggleActive = async (target) => {
+    try {
+      await updateUserRequest(target._id, { isActive: !target.isActive });
+      showSuccess(`User ${!target.isActive ? 'activated' : 'deactivated'}.`);
+      await loadUsers();
+    } catch (err) {
+      showError(getErrorMessage(err, 'Failed to update user status.'));
+    }
+  };
 
   return (
     <div className="stack-lg">
-      <div>
-        <h1 className="page-title">User Directory</h1>
-        <p className="muted">Admin-only view backed by RBAC-protected API (`GET /api/users`).</p>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">User &amp; Engineer Directory</h1>
+          <p className="muted">Manage roles and account status across OpsDesk.</p>
+        </div>
+        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} style={{ maxWidth: 180 }}>
+          <option value="">All Roles</option>
+          <option value="EMPLOYEE">EMPLOYEE</option>
+          <option value="ENGINEER">ENGINEER</option>
+          <option value="ADMIN">ADMIN</option>
+        </select>
       </div>
 
       {loading && <p className="muted">Loading users...</p>}
@@ -49,19 +80,45 @@ function AdminUsersPage() {
                 <th>Email</th>
                 <th>Role</th>
                 <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {users.map((u) => (
-                <tr key={u._id}>
-                  <td>{u.name}</td>
-                  <td>{u.email}</td>
-                  <td>
-                    <span className={`role-badge role-${u.role.toLowerCase()}`}>{u.role}</span>
-                  </td>
-                  <td>{u.isActive ? 'Active' : 'Inactive'}</td>
-                </tr>
-              ))}
+              {users.map((u) => {
+                const isSelf = u._id === currentUser?._id;
+                return (
+                  <tr key={u._id}>
+                    <td>{u.name}</td>
+                    <td>{u.email}</td>
+                    <td>
+                      <select
+                        value={u.role}
+                        disabled={isSelf}
+                        onChange={(e) => handleRoleChange(u._id, e.target.value)}
+                      >
+                        <option value="EMPLOYEE">EMPLOYEE</option>
+                        <option value="ENGINEER">ENGINEER</option>
+                        <option value="ADMIN">ADMIN</option>
+                      </select>
+                    </td>
+                    <td>
+                      <span className={`badge ${u.isActive ? 'badge-sla-met' : 'badge-sla-overdue'}`}>
+                        {u.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        disabled={isSelf}
+                        onClick={() => handleToggleActive(u)}
+                      >
+                        {u.isActive ? 'Deactivate' : 'Activate'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
