@@ -1,5 +1,6 @@
 import { runInTransaction } from '../config/db.js';
 import Ticket, { generateNextTicketNumber } from '../models/Ticket.js';
+import Asset from '../models/Asset.js';
 import Comment from '../models/Comment.js';
 import TicketActivity from '../models/TicketActivity.js';
 import User, { USER_ROLES } from '../models/User.js';
@@ -83,6 +84,19 @@ const assertTicketAccess = (ticket, user) => {
 };
 
 export const createTicket = async (input, user) => {
+  if (input.relatedAsset) {
+    const asset = await Asset.findById(input.relatedAsset);
+    if (!asset) {
+      throw new AppError('Referenced asset not found.', 404);
+    }
+    if (
+      user.role === USER_ROLES.EMPLOYEE &&
+      (!asset.assignedTo || String(asset.assignedTo) !== String(user._id))
+    ) {
+      throw new AppError('Employees can only link tickets to assets assigned to them.', 403);
+    }
+  }
+
   const ticketNumber = await generateNextTicketNumber();
   const now = new Date();
   const slaDeadline = calculateSlaDeadline(now, input.priority);
@@ -249,6 +263,11 @@ export const updateTicket = async (ticketId, updates, user, options = {}) => {
 
   if (changedFields.priority !== undefined && !STOPPED_SLA_STATUSES.includes(ticket.status)) {
     ticket.slaDeadline = calculateSlaDeadline(ticket.createdAt, changedFields.priority);
+    ticket.slaApproachingNotifiedAt = null;
+    if (ticket.slaDeadline > new Date()) {
+      ticket.slaBreachedNotifiedAt = null;
+      ticket.slaBreached = false;
+    }
   }
 
   await runInTransaction(async (session) => {

@@ -14,7 +14,8 @@
     "test:phase4": "node tests/sla_analytics.test.js",
     "test:phase5a": "node tests/phase5a.test.js",
     "test:phase6": "node tests/incident.test.js",
-    "test:phase7": "node tests/workflow.test.js"
+    "test:phase7": "node tests/workflow.test.js",
+    "test:phase8": "node tests/asset.test.js"
   },
   "keywords": [],
   "author": "",

@@ -42,7 +42,12 @@ export const validateCreateTicketInput = (body = {}) => {
     throw new AppError(errors[0], 400, errors);
   }
 
-  return { title, description, category, priority };
+  let relatedAsset = null;
+  if (body.relatedAsset !== undefined && body.relatedAsset !== null && body.relatedAsset !== '') {
+    relatedAsset = validateObjectId(body.relatedAsset, 'relatedAsset');
+  }
+
+  return { title, description, category, priority, ...(relatedAsset && { relatedAsset }) };
 };
 
 export const validateUpdateTicketInput = (body = {}, userRole) => {

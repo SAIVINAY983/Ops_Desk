@@ -16,6 +16,8 @@ import IncidentDetailPage from './pages/IncidentDetailPage';
 import WorkflowsPage from './pages/WorkflowsPage';
 import WorkflowDetailPage from './pages/WorkflowDetailPage';
 import NotificationsPage from './pages/NotificationsPage';
+import AssetsPage from './pages/AssetsPage';
+import AssetDetailPage from './pages/AssetDetailPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 
 function App() {
@@ -45,6 +47,8 @@ function App() {
                 </Route>
 
                 <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/assets" element={<AssetsPage />} />
+                <Route path="/assets/:id" element={<AssetDetailPage />} />
 
                 <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
                   <Route path="/workflows" element={<WorkflowsPage />} />

@@ -127,6 +127,11 @@ const incidentSchema = new mongoose.Schema(
         ref: 'Ticket',
       },
     ],
+    relatedAsset: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Asset',
+      default: null,
+    },
     rca: {
       type: rcaSchema,
       default: () => ({}),
@@ -140,6 +145,10 @@ const incidentSchema = new mongoose.Schema(
       default: false,
     },
     slaBreachedNotifiedAt: {
+      type: Date,
+      default: null,
+    },
+    slaApproachingNotifiedAt: {
       type: Date,
       default: null,
     },
@@ -161,8 +170,10 @@ incidentSchema.index({ status: 1, priority: 1, createdAt: -1 });
 incidentSchema.index({ owner: 1, status: 1, createdAt: -1 });
 incidentSchema.index({ commander: 1, isMajorIncident: 1 });
 incidentSchema.index({ linkedTickets: 1 });
+incidentSchema.index({ relatedAsset: 1, createdAt: -1 });
 incidentSchema.index({ slaDeadline: 1, status: 1 });
 incidentSchema.index({ status: 1, slaDeadline: 1, slaBreachedNotifiedAt: 1 });
+incidentSchema.index({ status: 1, slaDeadline: 1, slaApproachingNotifiedAt: 1 });
 incidentSchema.index({ createdAt: -1 });
 
 export const generateNextIncidentNumber = async () => {

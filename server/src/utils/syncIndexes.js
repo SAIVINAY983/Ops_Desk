@@ -9,6 +9,9 @@ import IncidentActivity from '../models/IncidentActivity.js';
 import WorkflowRule from '../models/WorkflowRule.js';
 import WorkflowExecution from '../models/WorkflowExecution.js';
 import Notification from '../models/Notification.js';
+import Asset from '../models/Asset.js';
+import AssetHistory from '../models/AssetHistory.js';
+import AssetMaintenance from '../models/AssetMaintenance.js';
 
 const syncAllIndexes = async () => {
   await connectDB();
@@ -22,6 +25,9 @@ const syncAllIndexes = async () => {
     WorkflowRule.syncIndexes(),
     WorkflowExecution.syncIndexes(),
     Notification.syncIndexes(),
+    Asset.syncIndexes(),
+    AssetHistory.syncIndexes(),
+    AssetMaintenance.syncIndexes(),
   ]);
   console.log('All Mongoose indexes synchronized successfully.');
 };

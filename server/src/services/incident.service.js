@@ -1,6 +1,7 @@
 import { runInTransaction } from '../config/db.js';
 import { calculateIncidentPriority } from '../config/incidentMatrix.js';
 import Incident, { generateNextIncidentNumber } from '../models/Incident.js';
+import Asset from '../models/Asset.js';
 import IncidentActivity from '../models/IncidentActivity.js';
 import Ticket from '../models/Ticket.js';
 import User, { USER_ROLES } from '../models/User.js';
@@ -164,6 +165,19 @@ const claimTicketsAtomically = async (ticketIds, incidentId, session) => {
 };
 
 export const createIncident = async (input, user) => {
+  if (input.relatedAsset) {
+    const asset = await Asset.findById(input.relatedAsset);
+    if (!asset) {
+      throw new AppError('Referenced asset not found.', 404);
+    }
+    if (
+      user.role === USER_ROLES.EMPLOYEE &&
+      (!asset.assignedTo || String(asset.assignedTo) !== String(user._id))
+    ) {
+      throw new AppError('Employees can only link incidents to assets assigned to them.', 403);
+    }
+  }
+
   const incidentNumber = await generateNextIncidentNumber();
   const now = new Date();
   const priority = calculateIncidentPriority(input.impact, input.urgency);
@@ -184,6 +198,7 @@ export const createIncident = async (input, user) => {
         createdBy: user._id,
         owner: user.role === USER_ROLES.ENGINEER ? user._id : null,
         linkedTickets: [],
+        relatedAsset: input.relatedAsset || null,
         slaDeadline,
         slaBreached: false,
       },
@@ -368,6 +383,11 @@ export const updateIncident = async (incidentId, updates, user) => {
     incident.priority = nextPriority;
     if (!STOPPED_INCIDENT_SLA_STATUSES.includes(incident.status)) {
       incident.slaDeadline = calculateIncidentSlaDeadline(incident.createdAt, nextPriority);
+      incident.slaApproachingNotifiedAt = null;
+      if (incident.slaDeadline > new Date()) {
+        incident.slaBreachedNotifiedAt = null;
+        incident.slaBreached = false;
+      }
     }
   }
 

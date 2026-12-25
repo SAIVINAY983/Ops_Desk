@@ -59,7 +59,20 @@ export const validateCreateIncidentInput = (body = {}) => {
     throw new AppError(errors[0], 400, errors);
   }
 
-  return { title, description, classification, impact, urgency, linkedTickets };
+  let relatedAsset = null;
+  if (body.relatedAsset !== undefined && body.relatedAsset !== null && body.relatedAsset !== '') {
+    relatedAsset = validateObjectId(body.relatedAsset, 'relatedAsset');
+  }
+
+  return {
+    title,
+    description,
+    classification,
+    impact,
+    urgency,
+    linkedTickets,
+    ...(relatedAsset && { relatedAsset }),
+  };
 };
 
 export const validateUpdateIncidentInput = (body = {}) => {
