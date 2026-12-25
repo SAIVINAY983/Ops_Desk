@@ -5,11 +5,11 @@ export const getDashboardAnalytics = async () => {
   return res.data;
 };
 
-export const listTicketsRequest = async (params = {}) => {
+export const listTicketsRequest = async (params = {}, config = {}) => {
   const cleanParams = Object.fromEntries(
     Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
   );
-  const res = await api.get('/tickets', { params: cleanParams });
+  const res = await api.get('/tickets', { ...config, params: cleanParams });
   return res.data;
 };
 

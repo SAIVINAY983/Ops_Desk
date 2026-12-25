@@ -17,6 +17,7 @@ function IncidentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const [searchInput, setSearchInput] = useState('');
   const [filters, setFilters] = useState({
     search: '',
     classification: '',
@@ -26,22 +27,36 @@ function IncidentsPage() {
     page: 1,
   });
 
-  const fetchIncidents = useCallback(async () => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFilters((prev) =>
+        prev.search === searchInput ? prev : { ...prev, search: searchInput, page: 1 }
+      );
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const fetchIncidents = useCallback(async (signal) => {
     setLoading(true);
     setError('');
     try {
-      const res = await listIncidentsRequest({ ...filters, limit: 10 });
+      const res = await listIncidentsRequest({ ...filters, limit: 10 }, { signal });
+      if (signal?.aborted) return;
       setIncidents(res.data?.incidents || []);
       setPagination(res.data?.pagination || { currentPage: 1, totalPages: 1, totalRecords: 0 });
     } catch (err) {
+      if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
       setError(getErrorMessage(err, 'Failed to load incidents.'));
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [filters]);
 
   useEffect(() => {
-    fetchIncidents();
+    const controller = new AbortController();
+    fetchIncidents(controller.signal);
+    return () => controller.abort();
   }, [fetchIncidents]);
 
   const updateFilter = (key, value) => {
@@ -66,8 +81,8 @@ function IncidentsPage() {
         <input
           type="search"
           placeholder="Search INC # or title..."
-          value={filters.search}
-          onChange={(e) => updateFilter('search', e.target.value)}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
         />
         <select
           value={filters.classification}

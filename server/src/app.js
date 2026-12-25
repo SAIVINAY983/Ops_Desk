@@ -16,6 +16,7 @@ import { errorHandler, notFoundHandler } from './middleware/error.middleware.js'
 import { AppError } from './utils/AppError.js';
 
 const app = express();
+app.disable('x-powered-by');
 
 if (env.trustProxy > 0) {
   app.set('trust proxy', env.trustProxy);

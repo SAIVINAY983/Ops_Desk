@@ -20,6 +20,7 @@ function TicketsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const [searchInput, setSearchInput] = useState('');
   const [filters, setFilters] = useState({
     search: '',
     status: '',
@@ -29,22 +30,36 @@ function TicketsPage() {
     page: 1,
   });
 
-  const fetchTickets = useCallback(async () => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFilters((prev) =>
+        prev.search === searchInput ? prev : { ...prev, search: searchInput, page: 1 }
+      );
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const fetchTickets = useCallback(async (signal) => {
     setLoading(true);
     setError('');
     try {
-      const res = await listTicketsRequest({ ...filters, limit: 10 });
+      const res = await listTicketsRequest({ ...filters, limit: 10 }, { signal });
+      if (signal?.aborted) return;
       setTickets(res.data?.tickets || []);
       setPagination(res.data?.pagination || { currentPage: 1, totalPages: 1, totalRecords: 0 });
     } catch (err) {
+      if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
       setError(getErrorMessage(err, 'Failed to load tickets.'));
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [filters]);
 
   useEffect(() => {
-    fetchTickets();
+    const controller = new AbortController();
+    fetchTickets(controller.signal);
+    return () => controller.abort();
   }, [fetchTickets]);
 
   const updateFilter = (key, value) => {
@@ -76,8 +91,8 @@ function TicketsPage() {
         <input
           type="search"
           placeholder="Search by ticket # or title..."
-          value={filters.search}
-          onChange={(e) => updateFilter('search', e.target.value)}
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
         />
         <select value={filters.status} onChange={(e) => updateFilter('status', e.target.value)}>
           <option value="">All Statuses</option>

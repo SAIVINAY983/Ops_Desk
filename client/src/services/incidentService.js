@@ -1,10 +1,10 @@
 import api from './api';
 
-export const listIncidentsRequest = async (params = {}) => {
+export const listIncidentsRequest = async (params = {}, config = {}) => {
   const cleanParams = Object.fromEntries(
     Object.entries(params).filter(([, v]) => v !== '' && v !== undefined && v !== null)
   );
-  const res = await api.get('/incidents', { params: cleanParams });
+  const res = await api.get('/incidents', { ...config, params: cleanParams });
   return res.data;
 };
 
