@@ -11,6 +11,7 @@ import incidentRoutes from './routes/incident.routes.js';
 import workflowRoutes from './routes/workflow.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import assetRoutes from './routes/asset.routes.js';
+import feedbackRoutes from './routes/feedback.routes.js';
 import { verifyCsrfProtection } from './middleware/csrf.middleware.js';
 import { apiRateLimiter } from './middleware/rateLimit.middleware.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
@@ -54,6 +55,7 @@ app.use('/api/incidents', incidentRoutes);
 app.use('/api/workflows', workflowRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/assets', assetRoutes);
+app.use('/api/feedback', feedbackRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

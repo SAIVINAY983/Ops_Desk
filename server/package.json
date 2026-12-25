@@ -16,7 +16,8 @@
     "test:phase6": "node tests/incident.test.js",
     "test:phase7": "node tests/workflow.test.js",
     "test:phase8": "node tests/asset.test.js",
-    "test:sla-notifications": "node tests/sla_notifications.test.js"
+    "test:sla-notifications": "node tests/sla_notifications.test.js",
+    "test:feedback": "node tests/feedback.test.js"
   },
   "keywords": [],
   "author": "",

@@ -12,6 +12,7 @@ import Notification from '../models/Notification.js';
 import Asset from '../models/Asset.js';
 import AssetHistory from '../models/AssetHistory.js';
 import AssetMaintenance from '../models/AssetMaintenance.js';
+import Feedback from '../models/Feedback.js';
 
 const syncAllIndexes = async () => {
   await connectDB();
@@ -28,6 +29,7 @@ const syncAllIndexes = async () => {
     Asset.syncIndexes(),
     AssetHistory.syncIndexes(),
     AssetMaintenance.syncIndexes(),
+    Feedback.syncIndexes(),
   ]);
   console.log('All Mongoose indexes synchronized successfully.');
 };
