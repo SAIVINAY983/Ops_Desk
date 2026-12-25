@@ -108,6 +108,15 @@ const ticketSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    slaBreachedNotifiedAt: {
+      type: Date,
+      default: null,
+    },
+    linkedIncident: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Incident',
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -118,6 +127,8 @@ ticketSchema.index({ createdBy: 1, createdAt: -1 });
 ticketSchema.index({ assignedTo: 1, status: 1, createdAt: -1 });
 ticketSchema.index({ status: 1, priority: 1, createdAt: -1 });
 ticketSchema.index({ slaDeadline: 1, status: 1 });
+ticketSchema.index({ status: 1, slaDeadline: 1, slaBreachedNotifiedAt: 1 });
+ticketSchema.index({ linkedIncident: 1 });
 ticketSchema.index({ createdAt: -1 });
 
 export const generateNextTicketNumber = async () => {

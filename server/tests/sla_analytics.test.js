@@ -192,7 +192,30 @@ const runTests = async () => {
     );
     console.log('PASS 3: Overdue and approaching-deadline SLA filtering verified');
 
-    // 4. Stopping SLA when resolved
+    // 4a. Stopping SLA when resolved BEFORE deadline -> slaBreached false
+    const resolveOnTimeRes = await request(`/tickets/${ticket1._id}/status`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        status: 'Resolved',
+        resolutionNotes: 'Resolved before SLA deadline.',
+      }),
+    });
+    assert.equal(resolveOnTimeRes.status, 200);
+    assert.equal(resolveOnTimeRes.body.data.ticket.sla.isStopped, true);
+    assert.equal(resolveOnTimeRes.body.data.ticket.sla.isOverdue, false);
+    assert.equal(resolveOnTimeRes.body.data.ticket.slaBreached, false);
+
+    // 4b. Changing priority after Resolved/Closed is prevented (400)
+    const prioAfterResolve = await request(`/tickets/${ticket1._id}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ priority: 'Low' }),
+    });
+    assert.equal(prioAfterResolve.status, 400);
+    console.log('PASS 4a & 4b: On-time resolve has slaBreached=false; priority change after Resolved rejected (400)');
+
+    // 4c. Stopping SLA when resolved AFTER deadline -> slaBreached true
     const resolveRes = await request(`/tickets/${overdueTicket._id}/status`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${engToken}` },
@@ -204,7 +227,8 @@ const runTests = async () => {
     assert.equal(resolveRes.status, 200);
     assert.equal(resolveRes.body.data.ticket.sla.isStopped, true);
     assert.equal(resolveRes.body.data.ticket.sla.isOverdue, true);
-    console.log('PASS 4: SLA clock stops on Resolved and records slaBreached');
+    assert.equal(resolveRes.body.data.ticket.slaBreached, true);
+    console.log('PASS 4c: SLA clock stops on overdue Resolved and records slaBreached=true');
 
     // 5. Role-specific dashboard analytics (MongoDB aggregation)
     const [adminDash, engDash, empDash] = await Promise.all([
@@ -228,8 +252,8 @@ const runTests = async () => {
 
     assert.equal(empDash.status, 200);
     assert.equal(empDash.body.data.summary.myTotalTickets, 3);
-    assert.equal(empDash.body.data.summary.resolvedTickets, 1);
-    assert.equal(empDash.body.data.summary.openTickets, 2);
+    assert.equal(empDash.body.data.summary.resolvedTickets, 2);
+    assert.equal(empDash.body.data.summary.openTickets, 1);
     console.log('PASS 5: Role-specific MongoDB aggregation analytics verified');
 
     console.log('\nALL PHASE 4 SLA & ANALYTICS TESTS PASSED.');

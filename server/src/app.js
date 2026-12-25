@@ -7,7 +7,11 @@ import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import ticketRoutes from './routes/ticket.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
+import incidentRoutes from './routes/incident.routes.js';
+import workflowRoutes from './routes/workflow.routes.js';
+import notificationRoutes from './routes/notification.routes.js';
 import { verifyCsrfProtection } from './middleware/csrf.middleware.js';
+import { apiRateLimiter } from './middleware/rateLimit.middleware.js';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { AppError } from './utils/AppError.js';
 
@@ -36,6 +40,7 @@ app.use(
 );
 app.use(express.json({ limit: '16kb' }));
 app.use(cookieParser());
+app.use('/api', apiRateLimiter);
 app.use('/api', verifyCsrfProtection);
 
 app.use('/api/health', healthRoutes);
@@ -43,6 +48,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/incidents', incidentRoutes);
+app.use('/api/workflows', workflowRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

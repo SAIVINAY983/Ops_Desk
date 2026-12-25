@@ -10,6 +10,12 @@ import DashboardPage from './pages/DashboardPage';
 import TicketsPage from './pages/TicketsPage';
 import CreateTicketPage from './pages/CreateTicketPage';
 import TicketDetailPage from './pages/TicketDetailPage';
+import IncidentsPage from './pages/IncidentsPage';
+import CreateIncidentPage from './pages/CreateIncidentPage';
+import IncidentDetailPage from './pages/IncidentDetailPage';
+import WorkflowsPage from './pages/WorkflowsPage';
+import WorkflowDetailPage from './pages/WorkflowDetailPage';
+import NotificationsPage from './pages/NotificationsPage';
 import AdminUsersPage from './pages/AdminUsersPage';
 
 function App() {
@@ -32,7 +38,17 @@ function App() {
                   <Route path="/tickets/new" element={<CreateTicketPage />} />
                 </Route>
 
+                <Route path="/incidents" element={<IncidentsPage />} />
+                <Route path="/incidents/:id" element={<IncidentDetailPage />} />
+                <Route element={<ProtectedRoute allowedRoles={['ENGINEER', 'ADMIN']} />}>
+                  <Route path="/incidents/new" element={<CreateIncidentPage />} />
+                </Route>
+
+                <Route path="/notifications" element={<NotificationsPage />} />
+
                 <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+                  <Route path="/workflows" element={<WorkflowsPage />} />
+                  <Route path="/workflows/:id" element={<WorkflowDetailPage />} />
                   <Route path="/admin/users" element={<AdminUsersPage />} />
                 </Route>
               </Route>

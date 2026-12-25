@@ -80,8 +80,11 @@ export const env = {
   cookieSecure,
   jwtExpiresIn: (process.env.JWT_EXPIRES_IN || '7d').trim(),
   rateLimitWindowMs: parsePositiveInt('RATE_LIMIT_WINDOW_MS', 15 * 60 * 1000),
+  apiRateLimitMax: parsePositiveInt('API_RATE_LIMIT_MAX', 300),
   loginRateLimitMax: parsePositiveInt('LOGIN_RATE_LIMIT_MAX', 20),
   registerRateLimitMax: parsePositiveInt('REGISTER_RATE_LIMIT_MAX', 10),
+  dbMaxPoolSize: parsePositiveInt('DB_MAX_POOL_SIZE', 20),
+  dbMinPoolSize: parseNonNegativeInt('DB_MIN_POOL_SIZE', 2),
   get mongodbUri() {
     return parseRequiredEnv('MONGODB_URI');
   },

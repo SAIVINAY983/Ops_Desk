@@ -23,6 +23,10 @@ function AppLayout() {
     { to: '/dashboard', label: 'Dashboard', roles: ['EMPLOYEE', 'ENGINEER', 'ADMIN'] },
     { to: '/tickets', label: ticketLabel, roles: ['EMPLOYEE', 'ENGINEER', 'ADMIN'], end: true },
     { to: '/tickets/new', label: 'Create Ticket', roles: ['EMPLOYEE', 'ADMIN'] },
+    { to: '/incidents', label: 'Incidents', roles: ['EMPLOYEE', 'ENGINEER', 'ADMIN'], end: true },
+    { to: '/incidents/new', label: 'Declare Incident', roles: ['ENGINEER', 'ADMIN'] },
+    { to: '/workflows', label: 'Workflows', roles: ['ADMIN'] },
+    { to: '/notifications', label: 'Notifications', roles: ['EMPLOYEE', 'ENGINEER', 'ADMIN'] },
     { to: '/admin/users', label: 'User Directory', roles: ['ADMIN'] },
   ].filter((item) => item.roles.includes(user?.role));
 

@@ -1,4 +1,9 @@
-import { env } from '../config/env.js';
+const TRANSIENT_DB_ERROR_NAMES = new Set([
+  'MongoNetworkError',
+  'MongoServerSelectionError',
+  'MongooseServerSelectionError',
+  'MongoTimeoutError',
+]);
 
 export const notFoundHandler = (req, _res, next) => {
   const error = new Error(`Route not found: ${req.method} ${req.originalUrl}`);
@@ -6,12 +11,16 @@ export const notFoundHandler = (req, _res, next) => {
   next(error);
 };
 
-export const errorHandler = (err, _req, res, _next) => {
+export const errorHandler = (err, req, res, _next) => {
   let statusCode = err.statusCode || 500;
   let message = err.message || 'Internal Server Error';
   let details = err.details || undefined;
 
-  if (err.name === 'ValidationError') {
+  if (TRANSIENT_DB_ERROR_NAMES.has(err.name)) {
+    statusCode = 503;
+    message = 'Database service is temporarily unavailable. Please try again shortly.';
+    details = undefined;
+  } else if (err.name === 'ValidationError') {
     statusCode = 400;
     const messages = Object.values(err.errors).map((e) => e.message);
     message = messages[0] || 'Validation failed.';
@@ -31,10 +40,25 @@ export const errorHandler = (err, _req, res, _next) => {
     message = 'Invalid authentication token.';
   }
 
+  if (statusCode >= 500) {
+    console.error('[ServerError]', {
+      method: req.method,
+      path: req.originalUrl,
+      statusCode,
+      name: err.name,
+      message: err.message,
+      stack: err.stack,
+    });
+
+    if (statusCode === 500 && !err.isOperational) {
+      message = 'Internal Server Error';
+      details = undefined;
+    }
+  }
+
   res.status(statusCode).json({
     success: false,
     message,
     ...(details && { details }),
-    ...(env.nodeEnv === 'development' && statusCode >= 500 && { stack: err.stack }),
   });
 };

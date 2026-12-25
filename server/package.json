@@ -8,9 +8,13 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "seed:admin": "node src/utils/seedAdmin.js",
+    "sync:indexes": "node src/utils/syncIndexes.js",
     "test:auth": "node tests/auth.test.js",
     "test:tickets": "node tests/ticket.test.js",
-    "test:phase4": "node tests/sla_analytics.test.js"
+    "test:phase4": "node tests/sla_analytics.test.js",
+    "test:phase5a": "node tests/phase5a.test.js",
+    "test:phase6": "node tests/incident.test.js",
+    "test:phase7": "node tests/workflow.test.js"
   },
   "keywords": [],
   "author": "",

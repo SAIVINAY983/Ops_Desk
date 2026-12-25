@@ -203,6 +203,10 @@ export const validateTicketListQuery = (query = {}) => {
     oldest: { createdAt: 1 },
     createdat: { createdAt: 1 },
     updated: { updatedAt: -1 },
+    sla: { slaDeadline: 1 },
+    sladeadline: { slaDeadline: 1 },
+    '-sla': { slaDeadline: -1 },
+    '-sladeadline': { slaDeadline: -1 },
   };
   const sort = sortMap[sortParam] || { createdAt: -1 };
 

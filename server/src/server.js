@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import app from './app.js';
 import { connectDB } from './config/db.js';
 import { env } from './config/env.js';
+import { startAutomationScheduler, stopAutomationScheduler } from './jobs/automationScheduler.js';
 
 let httpServer = null;
 let isShuttingDown = false;
@@ -12,9 +13,12 @@ const shutdown = async (signal, exitCode = 0) => {
   console.log(`Received ${signal}. Starting graceful shutdown...`);
 
   try {
+    stopAutomationScheduler();
+
     if (httpServer) {
       await new Promise((resolve, reject) => {
         httpServer.close((err) => (err ? reject(err) : resolve()));
+        httpServer.closeIdleConnections?.();
       });
       console.log('HTTP server closed.');
     }
@@ -52,6 +56,7 @@ const startServer = async () => {
 
     // Ensure database is connected before accepting any HTTP traffic.
     await connectDB();
+    startAutomationScheduler();
 
     httpServer = app.listen(env.port, () => {
       console.log(`OpsDesk API server running on http://localhost:${env.port} (${env.nodeEnv})`);
