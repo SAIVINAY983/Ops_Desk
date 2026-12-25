@@ -8,7 +8,8 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "seed:admin": "node src/utils/seedAdmin.js",
-    "test:auth": "node tests/auth.test.js"
+    "test:auth": "node tests/auth.test.js",
+    "test:tickets": "node tests/ticket.test.js"
   },
   "keywords": [],
   "author": "",
