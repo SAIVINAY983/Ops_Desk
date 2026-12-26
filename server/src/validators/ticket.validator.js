@@ -50,6 +50,19 @@ export const validateCreateTicketInput = (body = {}) => {
   return { title, description, category, priority, ...(relatedAsset && { relatedAsset }) };
 };
 
+const validateResolutionNotes = (value) => {
+  if (typeof value !== 'string') {
+    throw new AppError('Resolution notes must be a string.', 400);
+  }
+
+  const resolutionNotes = value.trim();
+  if (resolutionNotes.length > 2000) {
+    throw new AppError('Resolution notes cannot exceed 2000 characters.', 400);
+  }
+
+  return resolutionNotes;
+};
+
 export const validateUpdateTicketInput = (body = {}, userRole) => {
   const allowedByRole =
     userRole === USER_ROLES.ADMIN
@@ -104,12 +117,7 @@ export const validateUpdateTicketInput = (body = {}, userRole) => {
   }
 
   if (body.resolutionNotes !== undefined) {
-    const resolutionNotes =
-      typeof body.resolutionNotes === 'string' ? body.resolutionNotes.trim() : '';
-    if (resolutionNotes.length > 2000) {
-      throw new AppError('Resolution notes cannot exceed 2000 characters.', 400);
-    }
-    updates.resolutionNotes = resolutionNotes;
+    updates.resolutionNotes = validateResolutionNotes(body.resolutionNotes);
   }
 
   return updates;
@@ -129,11 +137,7 @@ export const validateStatusUpdateInput = (body = {}) => {
   const result = { status };
 
   if (body.resolutionNotes !== undefined) {
-    const notes = typeof body.resolutionNotes === 'string' ? body.resolutionNotes.trim() : '';
-    if (notes.length > 2000) {
-      throw new AppError('Resolution notes cannot exceed 2000 characters.', 400);
-    }
-    result.resolutionNotes = notes;
+    result.resolutionNotes = validateResolutionNotes(body.resolutionNotes);
   }
 
   return result;

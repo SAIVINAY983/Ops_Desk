@@ -296,6 +296,8 @@ npm run test:phase7
 npm run test:phase8
 npm run test:sla-notifications
 npm run test:feedback
+npm run test:ticket-reopen-sla
+npm run test:validators
 ```
 
 ---
@@ -390,15 +392,45 @@ All screenshots below were captured directly from the live production deployment
 
 ## 19. Code0 Usage
 
-> **Pending:** Genuine Code0 VS Code extension activity logs have not yet been recorded in this repository. Add 3–5 verified Code0 activities below using this format:
+### Code0 Activity 1 – Boolean Input Validation
 
-1. **Activity 1 (Pending):**
-   - **Task:** *(To be filled from genuine Code0 session)*
-   - **Code0 Assistance:** *(Suggestions received)*
-   - **Independent Verification:** *(What was verified in code/tests)*
-   - **Outcome:** *(Changes applied and result)*
-2. **Activity 2 (Pending):** *(Same structure)*
-3. **Activity 3 (Pending):** *(Same structure)*
+**Task:** Review and improve boolean input validation in OpsDesk.
+
+**Code0 contribution:** Identified that workflow `isActive` and asset `moveToMaintenance` validation could incorrectly accept string values such as `"false"`.
+
+**Implementation:** Updated the validators to require actual JSON boolean values and added focused automated tests.
+
+**Independent verification:** Ran focused validator tests, syntax checks and `git diff --check`. Reviewed the changes to ensure valid boolean values remain accepted and invalid string values are rejected.
+
+**Outcome:** Improved input validation and reduced the risk of incorrect workflow and asset behaviour.
+
+**Limitation:** Workflow retry behaviour remains unchanged because it requires a separate reliability improvement.
+
+### Code0 Activity 2 – Resolution Note Validation
+
+**Task:** Improve input validation for ticket resolution notes.
+
+**Code0 contribution:** Identified that non-string values could be converted into empty strings, potentially erasing existing resolution notes.
+
+**Implementation:** Updated ticket-update and status-update validators to reject non-string values with HTTP 400 while preserving valid strings, intentional empty strings, trimming and the 2,000-character limit.
+
+**Independent verification:** Reviewed both validators and tested valid strings, empty strings, null, numbers, booleans, arrays and objects. Focused tests, syntax checks and git diff checks passed.
+
+**Outcome:** Improved API input validation and prevented malformed resolution-note values from silently clearing existing data.
+
+### Code0 Activity 3 – SLA Notification Lifecycle Fix
+
+**Task:** Investigate and fix SLA notifications not being triggered again after ticket reopening.
+
+**Code0 contribution:** Identified that previous SLA notification timestamps remained set after reopening resolved or closed tickets, preventing fresh notifications.
+
+**Implementation:** Reset both SLA notification markers only when a valid transition reopens a Resolved or Closed ticket.
+
+**Independent verification:** Reviewed the reopening logic and added database-free tests covering fresh approaching notifications, fresh breach notifications and duplicate prevention during repeated scheduler sweeps.
+
+**Outcome:** Reopened tickets can enter a fresh SLA notification lifecycle without weakening duplicate-notification protection.
+
+**Scope:** Incident SLA processing was left unchanged.
 
 ---
 

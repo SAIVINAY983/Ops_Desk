@@ -148,7 +148,10 @@ export const validateCreateWorkflowInput = (body = {}) => {
   const conditions = validateConditions(body.conditions || {});
   const actions = validateActions(body.actions);
 
-  const isActive = body.isActive !== undefined ? Boolean(body.isActive) : true;
+  if (body.isActive !== undefined && typeof body.isActive !== 'boolean') {
+    throw new AppError('isActive must be a boolean.', 400);
+  }
+  const isActive = body.isActive !== undefined ? body.isActive : true;
   const maxExecutionsPerTarget =
     body.maxExecutionsPerTarget !== undefined ? Number(body.maxExecutionsPerTarget) : 1;
 
@@ -193,7 +196,10 @@ export const validateUpdateWorkflowInput = (body = {}) => {
     updates.actions = validateActions(body.actions);
   }
   if (body.isActive !== undefined) {
-    updates.isActive = Boolean(body.isActive);
+    if (typeof body.isActive !== 'boolean') {
+      throw new AppError('isActive must be a boolean.', 400);
+    }
+    updates.isActive = body.isActive;
   }
   if (body.maxExecutionsPerTarget !== undefined) {
     const n = Number(body.maxExecutionsPerTarget);

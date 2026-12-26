@@ -17,7 +17,9 @@
     "test:phase7": "node tests/workflow.test.js",
     "test:phase8": "node tests/asset.test.js",
     "test:sla-notifications": "node tests/sla_notifications.test.js",
-    "test:feedback": "node tests/feedback.test.js"
+    "test:feedback": "node tests/feedback.test.js",
+    "test:ticket-reopen-sla": "node tests/ticket_reopen_sla.test.js",
+    "test:validators": "node tests/validators.test.js"
   },
   "keywords": [],
   "author": "",

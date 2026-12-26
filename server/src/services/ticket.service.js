@@ -428,6 +428,8 @@ export const updateTicketStatus = async (ticketId, { status, resolutionNotes }, 
     ticket.resolvedAt = null;
     ticket.closedAt = null;
     ticket.slaBreached = false;
+    ticket.slaApproachingNotifiedAt = null;
+    ticket.slaBreachedNotifiedAt = null;
     if (status === 'Open') {
       ticket.assignedTo = null;
     }

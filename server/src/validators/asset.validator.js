@@ -195,7 +195,10 @@ export const validateMaintenanceInput = (body = {}) => {
 
   const performedAt = parseOptionalDate(body.performedAt, 'performedAt') || new Date();
   const nextScheduledAt = parseOptionalDate(body.nextScheduledAt, 'nextScheduledAt');
-  const moveToMaintenance = Boolean(body.moveToMaintenance);
+  if (body.moveToMaintenance !== undefined && typeof body.moveToMaintenance !== 'boolean') {
+    throw new AppError('moveToMaintenance must be a boolean.', 400);
+  }
+  const moveToMaintenance = body.moveToMaintenance !== undefined ? body.moveToMaintenance : false;
 
   return { maintenanceType, summary, cost, performedAt, nextScheduledAt, moveToMaintenance };
 };
