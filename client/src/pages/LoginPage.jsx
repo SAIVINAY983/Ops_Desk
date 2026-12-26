@@ -6,6 +6,29 @@ import AuthLayout from '../components/auth/AuthLayout';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const DEMO_ENABLED = import.meta.env.VITE_ENABLE_DEMO_LOGIN === 'true';
+
+const DEMO_ACCOUNTS = [
+  {
+    key: 'employee',
+    label: 'Employee Demo',
+    email: import.meta.env.VITE_DEMO_EMPLOYEE_EMAIL || '',
+    password: import.meta.env.VITE_DEMO_EMPLOYEE_PASSWORD || '',
+  },
+  {
+    key: 'engineer',
+    label: 'Engineer Demo',
+    email: import.meta.env.VITE_DEMO_ENGINEER_EMAIL || '',
+    password: import.meta.env.VITE_DEMO_ENGINEER_PASSWORD || '',
+  },
+  {
+    key: 'admin',
+    label: 'Admin Demo',
+    email: import.meta.env.VITE_DEMO_ADMIN_EMAIL || '',
+    password: import.meta.env.VITE_DEMO_ADMIN_PASSWORD || '',
+  },
+].filter((item) => item.email && item.password);
+
 function LoginPreview() {
   return (
     <div className="auth-preview-card" aria-label="Illustrative OpsDesk workspace preview">
@@ -98,6 +121,12 @@ function LoginPage() {
 
     setFieldErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
+  };
+
+  const handleSelectDemo = (account) => {
+    setForm({ email: account.email, password: account.password });
+    setFieldErrors({});
+    setError('');
   };
 
   const handleSubmit = async (e) => {
@@ -222,6 +251,30 @@ function LoginPage() {
             <span>{submitting ? 'Signing in...' : 'Sign In'}</span>
           </button>
         </form>
+
+        {DEMO_ENABLED && DEMO_ACCOUNTS.length > 0 && (
+          <div className="auth-demo-box" aria-label="Recruiter demo login options">
+            <div className="auth-demo-head">
+              <span className="auth-demo-title">Recruiter Demo Access</span>
+              <span className="auth-demo-tag">Isolated Demo DB</span>
+            </div>
+            <p className="auth-demo-desc">
+              Click a role to populate demo credentials, then click Sign In.
+            </p>
+            <div className="auth-demo-grid">
+              {DEMO_ACCOUNTS.map((account) => (
+                <button
+                  key={account.key}
+                  type="button"
+                  className="auth-demo-btn"
+                  onClick={() => handleSelectDemo(account)}
+                >
+                  {account.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="auth-divider" />
 

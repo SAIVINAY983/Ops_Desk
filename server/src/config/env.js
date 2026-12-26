@@ -71,6 +71,7 @@ const parseNonNegativeInt = (name, defaultValue) => {
 
 export const env = {
   nodeEnv,
+  demoMode: parseBooleanEnv('DEMO_MODE', false),
   port: Number(process.env.PORT) || 5000,
   allowedOrigins: parseAllowedOrigins(),
   trustProxy: parseNonNegativeInt('TRUST_PROXY', nodeEnv === 'production' ? 1 : 0),

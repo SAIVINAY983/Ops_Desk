@@ -12,6 +12,20 @@ OpsDesk is a full-stack **IT Incident and Service Request Management System** bu
 - **API Readiness Check:** https://opsdesk-api-mkd9.onrender.com/api/health/ready
 - **GitHub Repository:** https://github.com/SAIVINAY983/Ops_Desk
 
+### Recruiter Demo Access
+
+To evaluate all three role-based dashboards (`EMPLOYEE`, `ENGINEER`, and `ADMIN`), sign in at `/login` on a demo deployment (where `VITE_ENABLE_DEMO_LOGIN=true` enables 1-click **Employee Demo**, **Engineer Demo**, and **Admin Demo** buttons) or locally against `opsdesk_demo`:
+
+| Role | Demo Email | Password Source | Feature Walkthrough |
+|---|---|---|---|
+| **EMPLOYEE** | `employee.demo@opsdesk.local` *(or self-register at `/register`)* | `DEMO_EMPLOYEE_PASSWORD` | Submit a support ticket, inspect SLA badge, add comments, view linked CMDB asset, and submit 1–5 star feedback on resolved tickets. |
+| **ENGINEER** | `engineer.demo@opsdesk.local` | `DEMO_ENGINEER_PASSWORD` | View assigned ticket queue (`OPS-DEMO-01`, `OPS-DEMO-02`), update status (`In Progress` → `Resolved`), investigate Major Incident `INC-DEMO-01`, and log CMDB maintenance. |
+| **ADMIN** | `admin.demo@opsdesk.local` | `DEMO_ADMIN_PASSWORD` | Inspect `Operations Control Centre` KPIs & charts, assign tickets, manage priorities, configure/dry-run workflow rules, review feedback analytics, and manage users. |
+
+- **Isolated Demo Architecture:** The demo environment connects exclusively to `opsdesk_demo` (`DEMO_MODE=true`), leaving production `opsdesk` and `admin@opsdesk.local` completely untouched. In `DEMO_MODE=true`, core `*.demo@opsdesk.local` accounts are protected at the service layer against deactivation or role changes. The demo Vercel frontend uses `VITE_API_BASE_URL=/api` with [vercel.json](file:///c:/Users/saivi/OneDrive/Documents/OpsDesk/client/vercel.json) rewriting `/api/*` to `opsdesk-demo-api.onrender.com/api/*` so cookies (`SameSite=Lax; Secure`) remain first-party/same-origin even in Incognito browsers.
+- **Safe Demo Reset:** Run `npm run reset:demo` from `server/` with `CONFIRM_DEMO_RESET=RESET_OPSDESK_DEMO` and `DEMO_MONGODB_URI` pointing to `opsdesk_demo` (the script aborts if the connected database is not `opsdesk_demo` or if the confirmation variable is missing). Never run automatically during deployment.
+- **Demo Limitations:** Demo state is shared among evaluators, Render Free-tier instances may take 30–60s to wake from idle, and strict Incognito third-party cookie blocking can affect cross-origin `SameSite=None` cookies between `*.vercel.app` and `*.onrender.com`.
+
 > **Note:** The backend runs on Render's Free tier, which spins down after 15 minutes of inactivity; the first request after an idle period may take 30–60 seconds to wake up.
 
 ---

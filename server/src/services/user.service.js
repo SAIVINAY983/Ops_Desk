@@ -1,5 +1,20 @@
 import User, { USER_ROLES } from '../models/User.js';
+import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
+
+const getProtectedDemoEmails = () =>
+  new Set(
+    [
+      'employee.demo@opsdesk.local',
+      'engineer.demo@opsdesk.local',
+      'admin.demo@opsdesk.local',
+      process.env.DEMO_EMPLOYEE_EMAIL,
+      process.env.DEMO_ENGINEER_EMAIL,
+      process.env.DEMO_ADMIN_EMAIL,
+    ]
+      .filter(Boolean)
+      .map((e) => String(e).trim().toLowerCase())
+  );
 
 export const getAllUsers = async (filters = {}) => {
   const query = {};
@@ -19,6 +34,19 @@ export const updateUserByAdmin = async (targetUserId, updates, adminUser) => {
   const user = await User.findById(targetUserId);
   if (!user) {
     throw new AppError('User not found.', 404);
+  }
+
+  if (env.demoMode && getProtectedDemoEmails().has(user.email)) {
+    if (
+      updates.isActive === false ||
+      (updates.role !== undefined && updates.role !== user.role) ||
+      updates.password !== undefined
+    ) {
+      throw new AppError(
+        'Core demo accounts cannot be modified, deactivated, or have roles changed in demo mode.',
+        403
+      );
+    }
   }
 
   if (String(user._id) === String(adminUser._id) && updates.isActive === false) {
@@ -41,4 +69,17 @@ export const updateUserByAdmin = async (targetUserId, updates, adminUser) => {
 
   await user.save();
   return user.toJSON();
+};
+
+export const deleteUserByAdmin = async (targetUserId) => {
+  const user = await User.findById(targetUserId);
+  if (!user) {
+    throw new AppError('User not found.', 404);
+  }
+
+  if (env.demoMode && getProtectedDemoEmails().has(user.email)) {
+    throw new AppError('Core demo accounts cannot be deleted in demo mode.', 403);
+  }
+
+  throw new AppError('User deletion is not supported.', 405);
 };

@@ -8,6 +8,8 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "seed:admin": "node src/utils/seedAdmin.js",
+    "seed:demo": "node src/utils/seedDemo.js",
+    "reset:demo": "node src/utils/resetDemo.js",
     "sync:indexes": "node src/utils/syncIndexes.js",
     "test:auth": "node tests/auth.test.js",
     "test:tickets": "node tests/ticket.test.js",
@@ -19,7 +21,8 @@
     "test:sla-notifications": "node tests/sla_notifications.test.js",
     "test:feedback": "node tests/feedback.test.js",
     "test:ticket-reopen-sla": "node tests/ticket_reopen_sla.test.js",
-    "test:validators": "node tests/validators.test.js"
+    "test:validators": "node tests/validators.test.js",
+    "test:demo-mode": "node tests/demo_mode.test.js"
   },
   "keywords": [],
   "author": "",
