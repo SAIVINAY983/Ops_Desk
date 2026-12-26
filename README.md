@@ -4,6 +4,20 @@ OpsDesk is a full-stack **IT Incident and Service Request Management System** bu
 
 ---
 
+## 🚀 Live Demo
+
+Try the interactive OpsDesk recruiter demo at **[https://opsdesk-demo-virid.vercel.app](https://opsdesk-demo-virid.vercel.app)**.
+
+On the [login page](https://opsdesk-demo-virid.vercel.app/login), click any of the three role buttons to populate the corresponding demo credentials and click **Sign In**:
+
+- **Employee Demo** — Submit support tickets, view SLA indicators, comment on requests, inspect assigned CMDB assets, and rate resolved tickets.
+- **Engineer Demo** — Work assigned ticket queues, update investigation status and resolution notes, manage incidents, and log CMDB asset maintenance.
+- **Admin Demo** — Monitor operations analytics, assign tickets and priorities, manage users, configure/dry-run workflow automation rules, and review feedback analytics.
+
+> **Note:** The demo environment uses disposable demo accounts and sample data, completely isolated from the production application and database (`opsdesk_demo`).
+
+---
+
 ## Live Deployment
 
 - **Live Frontend (Vercel):** https://ops-desk-teal.vercel.app
