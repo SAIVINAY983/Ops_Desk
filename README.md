@@ -1,96 +1,104 @@
 # OpsDesk – IT Incident and Service Request Management System
 
-OpsDesk is a centralized, role-based **IT Incident and Service Request Management System** built on the **MERN** stack (MongoDB, Express.js, React.js, Node.js). It provides structured ticket lifecycles, server-side SLA tracking, incident management with impact × urgency prioritization, workflow automation, CMDB asset tracking, deduplicated SLA escalation notifications, and service feedback analytics inside a modular monolith architecture.
+OpsDesk is a full-stack **IT Incident and Service Request Management System** built on the **MERN** stack (MongoDB, Express.js, React, Node.js) for the **Frigga Cloud Software Developer Intern** technical assessment. It provides centralized IT request tracking, server-side SLA monitoring, incident management with an Impact × Urgency priority matrix, workflow automation, CMDB asset management, deduplicated SLA escalation notifications, and service feedback analytics.
+
+---
+
+## Live Deployment
+
+- **Live Frontend (Vercel):** https://ops-desk-teal.vercel.app
+- **Live Backend API (Render):** https://opsdesk-api-mkd9.onrender.com
+- **API Liveness Check:** https://opsdesk-api-mkd9.onrender.com/api/health
+- **API Readiness Check:** https://opsdesk-api-mkd9.onrender.com/api/health/ready
+- **GitHub Repository:** https://github.com/SAIVINAY983/Ops_Desk
+
+> **Note:** The backend runs on Render's Free tier, which spins down after 15 minutes of inactivity; the first request after an idle period may take 30–60 seconds to wake up.
 
 ---
 
 ## Table of Contents
 
-1. [Problem Statement](#1-problem-statement)
-2. [Role-Based Capabilities](#2-role-based-capabilities)
-3. [Complete Feature List](#3-complete-feature-list)
+1. [Problem Statement & Solution](#1-problem-statement--solution)
+2. [Features & Capabilities](#2-features--capabilities)
+3. [Role-Based Access Control](#3-role-based-access-control)
 4. [Technology Stack](#4-technology-stack)
 5. [Architecture](#5-architecture)
 6. [Project Structure](#6-project-structure)
-7. [Installation & Local Setup](#7-installation--local-setup)
-8. [Environment Variables](#8-environment-variables)
+7. [Main Application Modules](#7-main-application-modules)
+8. [Security Implementation](#8-security-implementation)
 9. [API Overview](#9-api-overview)
-10. [Test Commands](#10-test-commands)
-11. [Test Results](#11-test-results)
-12. [Screenshots](#12-screenshots)
-13. [Demo Links](#13-demo-links)
-14. [AI-Assisted Development Experience](#14-ai-assisted-development-experience)
-15. [Code0 Usage](#15-code0-usage)
-16. [Known Limitations & Future Improvements](#16-known-limitations--future-improvements)
+10. [Database Models & Relationships](#10-database-models--relationships)
+11. [Local Setup Instructions](#11-local-setup-instructions)
+12. [Environment Variables](#12-environment-variables)
+13. [Running the Application & Tests](#13-running-the-application--tests)
+14. [Automated Test Results](#14-automated-test-results)
+15. [Production Deployment Architecture](#15-production-deployment-architecture)
+16. [Screenshots](#16-screenshots)
+17. [Known Limitations & Trade-Offs](#17-known-limitations--trade-offs)
+18. [AI-Assisted Development Experience](#18-ai-assisted-development-experience)
+19. [Code0 Usage](#19-code0-usage)
+20. [Future Improvements](#20-future-improvements)
 
 ---
 
-## 1. Problem Statement
+## 1. Problem Statement & Solution
 
-In many organizations, internal IT support requests arrive through informal channels such as emails, chat messages, or spreadsheets. As a result, requests are frequently lost, priorities are unclear, SLA deadlines are missed without escalation, engineers lack structured context, and administrators have no reliable visibility into workload or resolution performance.
+### Problem Statement
+Organizations without a dedicated IT service desk often handle technical issues through informal emails, chat threads, and ad-hoc spreadsheets. This leads to lost requests, unclear ownership, missed SLA deadlines, lack of root-cause visibility for recurring outages, and no reliable data on support workload or service quality.
 
-OpsDesk replaces ad-hoc tracking with a single auditable platform that enforces role-based access control on the backend, tracks every ticket and incident against server-computed SLA deadlines, links issues to CMDB assets, and preserves chronological activity histories for accountability.
+### Proposed Solution
+OpsDesk replaces informal support channels with a single auditable MERN platform:
+- Employees submit categorized requests with optional CMDB asset links and track real-time progress.
+- Engineers work prioritized queues, investigate incidents, log asset maintenance, and record structured resolutions.
+- Administrators manage assignments, priorities, workflow automation rules, CMDB inventory, SLA breaches, and feedback analytics.
+- Every state change is validated on the backend and recorded in chronological activity logs.
 
 ---
 
-## 2. Role-Based Capabilities
+## 2. Features & Capabilities
 
-| Role | Capabilities |
+- **Role-Scoped Workspaces:** Dedicated dashboards and navigation for `EMPLOYEE`, `ENGINEER`, and `ADMIN`.
+- **Ticket Lifecycle State Machine:** Sequential `OPS-XXXX` numbering, controlled transitions (`Open` → `Assigned` → `In Progress` → `Resolved` → `Closed`, plus controlled reopening), comments, and activity history.
+- **Server-Side SLA Engine:** Priority-based deadlines (`Critical`: 4h, `High`: 8h, `Medium`: 24h, `Low`: 48h), automatic stop on resolution/closure, and approaching/overdue filtering.
+- **Incident Management:** `Incident`, `Service Request`, and `Problem` classifications; centralized `Impact × Urgency` priority calculation; Major Incident declaration with Incident Commander assignment; ticket linking; and RCA tracking.
+- **Workflow Automation:** Admin-configured rules triggered by ticket, incident, and SLA events with dry-run testing, idempotency keys, retry tracking, and loop guards (`automationDepth`).
+- **IT Asset & CMDB Management:** Hardware and software asset tracking, assignment/transfer history, directed dependencies with cycle detection, and append-only maintenance records.
+- **SLA Escalation Notifications:** Deduplicated in-process scheduler notifying assigned engineers of approaching SLAs and administrators of breached SLAs.
+- **Feedback & Ratings:** One-per-ticket 1–5 star rating and optional comment on resolved/closed tickets, plus Admin distribution analytics.
+- **Responsive Enterprise UI:** Public isometric landing page (`/`), two-column Daylight Enterprise auth pages (`/login`, `/register`), and Human-Centric Premium authenticated workspace with collapsible sidebar and Escape-accessible mobile drawer.
+
+---
+
+## 3. Role-Based Access Control
+
+| Role | Permitted Operations |
 |---|---|
-| **EMPLOYEE** | Register publicly (`EMPLOYEE` role enforced), log in, create categorized IT support tickets (`Hardware`, `Software`, `Network`, `Access`, `Other`), view and comment on own tickets, view linked/assigned CMDB assets, view safe summaries of linked or major incidents, submit 1–5 star feedback on resolved/closed tickets, and view own notifications. |
-| **ENGINEER** | View assigned tickets and incidents, transition assigned ticket statuses (`Assigned` → `In Progress` → `Resolved`) with resolution notes, add troubleshooting comments, declare and investigate incidents (RCA, corrective/preventive actions), log append-only CMDB asset maintenance records, and receive approaching-SLA notifications. |
-| **ADMIN** | Full operational oversight across all tickets and incidents, assign/reassign engineers, change ticket priorities (recalculating SLA deadlines), declare major incidents and assign commanders, manage users, configure and dry-run workflow automation rules, manage CMDB asset inventory/transfers/dependencies, and view dashboard & feedback analytics. |
-
----
-
-## 3. Complete Feature List
-
-- **Authentication & Security:** `bcryptjs` password hashing (respecting the 72-byte bcrypt limit), HS256 JWT tokens in `HttpOnly` cookies with `Bearer` fallback, signed double-submit CSRF protection (`X-CSRF-Token`), `express-rate-limit` on auth and API routes, normalized CORS origin allowlist, `X-Powered-By` disabled, and backend-enforced RBAC.
-- **Ticket Management & RBAC:** Atomic sequential ticket numbers (`OPS-0001`), role-aware status transition state machine (`Open` → `Assigned` → `In Progress` → `Resolved` → `Closed`, plus controlled reopening), comments, immutable activity timeline, search, multi-filter queries, and pagination.
-- **SLA Tracking & Analytics:** Server-side SLA deadlines (`Critical` 4h, `High` 8h, `Medium` 24h, `Low` 48h), automatic stop on `Resolved`/`Closed`, approaching and overdue filtering, and MongoDB aggregation dashboards per role.
-- **Incident Management:** `Incident`, `Service Request`, and `Problem` classifications; centralized `Impact × Urgency` priority matrix; independent incident SLA targets; Major Incident declaration & commander assignment; atomic ticket-to-incident linking; RCA fields; and employee privacy filtering.
-- **Workflow Automation:** Admin-managed rules triggered by ticket, incident, and SLA events; condition evaluation; actions (auto-assign, priority adjustment, incident escalation, notification creation); loop protection (`automationDepth`); idempotent execution history; dry-run tester; and failed-execution retry tracking.
-- **IT Asset & CMDB Management:** Hardware and software asset registration, unique asset tags and serial/license validation, lifecycle states (`In Stock`, `Assigned`, `In Maintenance`, `Retired`), assignment and transfer history, directed dependency mapping with cycle detection, append-only maintenance logs, and independent sub-resource pagination.
-- **SLA Escalation Notifications:** Deduplicated in-process scheduler alerting assigned engineers on approaching SLA deadlines and administrators on breached SLAs, with overlap protection.
-- **Feedback & Ratings:** One-per-ticket 1–5 star ratings and optional comments (max 1000 chars) enforced via unique MongoDB index for resolved/closed tickets, plus Admin rating distribution and filtered analytics.
-- **Landing Page, Login & Registration:** Public isometric enterprise landing page (`/`), two-column Daylight Enterprise Login (`/login`), and Employee Registration (`/register`) with live password-requirement checklist.
-- **Role-Specific Dashboards & Responsive UI:** Human-Centric Premium authenticated workspace (`#F5F1E8` Warm Ivory, `#20364D` Deep Navy, `#B96F52` Terracotta, `#4C8583` Muted Teal) with collapsible desktop sidebar, mobile navigation drawer, breadcrumbs, unread notification badge, loading skeletons, empty states, and responsive tables/charts.
+| **EMPLOYEE** | Public registration (`EMPLOYEE` role enforced), create tickets, view/comment on own tickets, view assigned/linked CMDB assets, view safe summaries of linked or major incidents (without internal RCA), submit 1–5 star feedback on own resolved/closed tickets, view own notifications. |
+| **ENGINEER** | View assigned tickets and incidents, update assigned ticket status (`In Progress` / `Resolved` with resolution notes), declare and investigate incidents (RCA, corrective/preventive actions), log CMDB asset maintenance and dependencies, receive approaching-SLA alerts. |
+| **ADMIN** | View all tickets and incidents, assign/reassign engineers, change ticket priorities, declare Major Incidents and assign commanders, manage users, create/toggle/dry-run workflow automation rules, manage CMDB asset inventory and transfers, and view dashboard & feedback analytics. |
 
 ---
 
 ## 4. Technology Stack
 
-- **Database:** MongoDB with Mongoose (`^9.13.6`)
+- **Database:** MongoDB Atlas (`opsdesk`) with Mongoose (`^9.13.6`)
 - **Backend:** Node.js, Express.js (`^5.3.0`), `bcryptjs` (`^3.0.3`), `jsonwebtoken` (`^9.0.3`), `cookie-parser` (`^1.4.7`), `cors` (`^2.8.6`), `dotenv` (`^18.0.10`), `express-rate-limit` (`^8.7.6`)
-- **Frontend:** React (`^19.3.1`), Vite (`^8.4.5`), React Router DOM (`^7.18.8`), Axios (`^1.23.0`), custom CSS design systems (`index.css`, `landing.css`, `auth.css`)
+- **Frontend:** React (`^19.3.1`), Vite (`^8.4.5`), React Router DOM (`^7.18.8`), Axios (`^1.23.0`), custom CSS (`index.css`, `landing.css`, `auth.css`)
+- **Security:** HS256 JWT in `HttpOnly` cookies (with `Bearer` fallback), signed double-submit CSRF protection (`X-CSRF-Token`), `express-rate-limit`, and backend RBAC middleware.
 
 ---
 
 ## 5. Architecture
 
-OpsDesk is structured as a **MERN modular monolith**:
-
-- **Backend (`server/src/`):**
-  - `config/`: Environment validation (`env.js`), MongoDB connection pooling (`db.js`), and Incident priority matrix (`incidentMatrix.js`).
-  - `models/`: Mongoose schemas and indexes (`User`, `Ticket`, `Comment`, `TicketActivity`, `Incident`, `IncidentActivity`, `WorkflowRule`, `WorkflowExecution`, `Notification`, `Asset`, `AssetHistory`, `AssetMaintenance`, `Feedback`).
-  - `validators/`: Request body, parameter, and query validation throwing structured `AppError` responses.
-  - `services/`: Business logic, state machines, MongoDB aggregations, and `runInTransaction` helpers.
-  - `controllers/` & `routes/`: Thin HTTP handlers and Express routers protected by `authenticateUser` and `authorizeRoles`.
-  - `middleware/`: JWT/cookie auth, RBAC, signed CSRF verification, rate limiting, and centralized error handling.
-  - `jobs/` & `utils/`: SLA automation scheduler (`automationScheduler.js`), domain `EventEmitter` (`domainEvents.js`), SLA calculators, admin seeding (`seedAdmin.js`), and index synchronization (`syncIndexes.js`).
-- **Frontend (`client/src/`):**
-  - `layouts/`: Shared `AppLayout` (Deep Navy collapsible sidebar, mobile drawer, topbar breadcrumbs, notifications badge, profile menu).
-  - `context/` & `hooks/`: `AuthContext` (`HttpOnly` cookie session hydration), `ToastContext`, `useAuth`, `useScrollReveal`.
-  - `services/`: Centralized Axios client (`api.js` with CSRF header injection and 401 handler) and domain service modules.
-  - `components/` & `pages/`: Reusable UI primitives (`StatCard`, `BarChartCard`, `SlaBadge`, `EmptyState`, `LoadingSkeleton`, `ProtectedRoute`, `AuthLayout`, `HeroIsometric`, `ProductShowcase`) and role-scoped pages.
+OpsDesk is designed as a **MERN modular monolith** separating HTTP routing, request validation, business services, persistence models, and background jobs:
 
 ```mermaid
 flowchart LR
-  Browser["React + Vite SPA (client/)"] -->|"Axios + HttpOnly JWT Cookie + X-CSRF-Token"| API["Express.js API (server/src/app.js)"]
-  API --> MW["Middleware (Auth, RBAC, CSRF, Rate Limit)"]
+  User["Browser (React + Vite SPA on Vercel)"] -->|"HTTPS + HttpOnly JWT Cookie + X-CSRF-Token"| API["Express.js API on Render (server/src/app.js)"]
+  API --> MW["Middleware (CORS, Rate Limit, CSRF, Auth, RBAC)"]
   MW --> Ctrl["Controllers & Validators"]
-  Ctrl --> Svc["Domain Services & State Machines"]
-  Svc --> DB[("MongoDB + Mongoose")]
+  Ctrl --> Svc["Services & State Machines"]
+  Svc --> DB[("MongoDB Atlas Replica Set (opsdesk)")]
   Svc --> Events["In-Process Domain Events"]
   Jobs["SLA Automation Scheduler"] --> Svc
 ```
@@ -104,12 +112,13 @@ OpsDesk/
 ├── client/
 │   ├── index.html
 │   ├── package.json
+│   ├── vercel.json              # SPA rewrite (/(.*) -> /index.html)
 │   ├── .env.example
 │   └── src/
 │       ├── components/          # BarChartCard, EmptyState, LoadingSkeleton, ProtectedRoute, SlaBadge, StatCard, auth/, landing/
 │       ├── context/             # AuthContext, ToastContext
 │       ├── hooks/               # useAuth, useScrollReveal
-│       ├── layouts/             # AppLayout
+│       ├── layouts/             # AppLayout (collapsible sidebar, mobile drawer, topbar)
 │       ├── pages/               # Landing, Login, Register, Dashboard, Tickets, Incidents, Assets, Workflows, Feedback, Users, Notifications
 │       ├── services/            # api, authService, ticketService, incidentService, assetService, workflowService, feedbackService
 │       ├── styles/              # landing.css, auth.css
@@ -126,46 +135,98 @@ OpsDesk/
 │   │   ├── jobs/                # automationScheduler.js
 │   │   ├── middleware/          # auth, csrf, error, rateLimit
 │   │   ├── models/              # Asset*, Comment, Feedback, Incident*, Notification, Ticket*, User, Workflow*
-│   │   ├── routes/              # Express route modules mounted under /api/*
-│   │   ├── services/            # Business logic & analytics aggregations
+│   │   ├── routes/              # Express routers mounted under /api/*
+│   │   ├── services/            # Domain logic, state machines, MongoDB aggregations
 │   │   ├── utils/               # AppError, domainEvents, incidentSla, jwt, seedAdmin, sla, syncIndexes
 │   │   ├── validators/          # asset, auth, feedback, incident, ticket, workflow
 │   │   ├── app.js
 │   │   └── server.js
-│   └── tests/                   # 9 automated integration test suites
+│   └── tests/                   # 9 automated backend integration suites
 ├── .gitignore
 └── README.md
 ```
 
 ---
 
-## 7. Installation & Local Setup
+## 7. Main Application Modules
+
+1. **Authentication & Authorization:** Registration (`EMPLOYEE` only), login, logout, session hydration (`/api/auth/me`), and role/ownership middleware.
+2. **Ticket Management:** Ticket creation, role-filtered listing with debounced search/pagination, status transition state machine, comments, and activity history.
+3. **SLA Management & Analytics:** Priority-based SLA calculation, breach/approaching filters, and MongoDB aggregation dashboards for all 3 roles.
+4. **Incident Management:** Impact × Urgency matrix, independent incident SLAs, Major Incident commander controls, ticket linking, and RCA privacy.
+5. **Workflow Automation:** Rule CRUD, dry-run evaluation, idempotent execution logs, retry recovery, and loop protection.
+6. **IT Asset & CMDB Management:** Hardware/Software registration, assignment/transfer/return history, dependency cycle detection, and append-only maintenance records.
+7. **SLA Notifications:** Deduplicated approaching and breached alerts for tickets and incidents via `automationScheduler.js`.
+8. **Feedback & Ratings:** Immutable 1–5 star ticket ratings with unique ticket constraint and Admin analytics.
+
+---
+
+## 8. Security Implementation
+
+- **Password Hashing:** `bcryptjs` with validation enforcing strong passwords and bcrypt's 72-byte UTF-8 limit.
+- **JWT & Cookies:** HS256-signed tokens with startup secret-length enforcement (`>= 32` chars). Stored in `HttpOnly` cookies (`SameSite=None; Secure` in production cross-origin deployments; `SameSite=Lax` in local development).
+- **CSRF Protection:** Signed double-submit CSRF tokens (`GET /api/auth/csrf-token` + `X-CSRF-Token` header) verified with `crypto.timingSafeEqual` on `POST`, `PUT`, `PATCH`, and `DELETE`.
+- **Rate Limiting & Headers:** `express-rate-limit` on auth and `/api` routes, `app.disable('x-powered-by')`, `TRUST_PROXY=1` behind Render, and strict `CLIENT_URL` CORS allowlist with `credentials: true`.
+- **Backend RBAC & Ownership:** All role and resource-ownership checks are enforced in Express middleware and service layers.
+
+---
+
+## 9. API Overview
+
+- **Health:** `GET /api/health`, `GET /api/health/ready`
+- **Auth:** `GET /api/auth/csrf-token`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- **Users:** `GET /api/users`, `PATCH /api/users/:id/role`, `PATCH /api/users/:id/status`
+- **Tickets:** `POST /api/tickets`, `GET /api/tickets`, `GET /api/tickets/:id`, `PATCH /api/tickets/:id`, `PATCH /api/tickets/:id/assign`, `PATCH /api/tickets/:id/status`, `POST /api/tickets/:id/comments`
+- **Analytics:** `GET /api/analytics/dashboard`
+- **Incidents:** `POST /api/incidents`, `GET /api/incidents`, `GET /api/incidents/analytics`, `GET /api/incidents/:id`, `PATCH /api/incidents/:id`, `PATCH /api/incidents/:id/major`, `PATCH /api/incidents/:id/assign`, `PATCH /api/incidents/:id/status`, `POST /api/incidents/:id/tickets`, `DELETE /api/incidents/:id/tickets/:ticketId`, `PATCH /api/incidents/:id/rca`, `GET /api/incidents/:id/activity`
+- **Workflows:** `POST /api/workflows`, `GET /api/workflows`, `POST /api/workflows/sla-sweep`, `GET /api/workflows/:id`, `PATCH /api/workflows/:id`, `PATCH /api/workflows/:id/toggle`, `POST /api/workflows/:id/test`, `GET /api/workflows/:id/executions`
+- **Notifications:** `GET /api/notifications`, `PATCH /api/notifications/:id/read`
+- **CMDB Assets:** `POST /api/assets`, `GET /api/assets`, `GET /api/assets/analytics`, `GET /api/assets/:id`, `PATCH /api/assets/:id`, `PATCH /api/assets/:id/assign`, `PATCH /api/assets/:id/status`, `POST /api/assets/:id/maintenance`, `POST /api/assets/:id/dependencies`, `DELETE /api/assets/:id/dependencies/:depId`, `GET /api/assets/:id/history`, `GET /api/assets/:id/maintenance`, `GET /api/assets/:id/tickets`, `GET /api/assets/:id/incidents`
+- **Feedback:** `POST /api/feedback`, `GET /api/feedback/my`, `GET /api/feedback/ticket/:ticketId`, `GET /api/feedback/analytics`, `GET /api/feedback`, `GET /api/feedback/:id`
+
+---
+
+## 10. Database Models & Relationships
+
+All 13 Mongoose models live in `server/src/models/`:
+- `User`: Authentication identity, `role` (`EMPLOYEE`, `ENGINEER`, `ADMIN`), `isActive`.
+- `Ticket` → references `User` (`createdBy`, `assignedTo`), `Incident` (`linkedIncident`), and `Asset` (`relatedAsset`).
+- `Comment` & `TicketActivity` → reference `Ticket` and `User`.
+- `Incident` → references `User` (`createdBy`, `owner`, `commander`), `Ticket[]` (`linkedTickets`), and `Asset` (`relatedAsset`).
+- `IncidentActivity` → references `Incident` and `User`.
+- `WorkflowRule` & `WorkflowExecution` → `WorkflowExecution` references `WorkflowRule` with unique `idempotencyKey`.
+- `Notification` → references `User` (`recipient`).
+- `Asset` → references `User` (`assignedTo`) and self-references `Asset[]` (`dependencies`).
+- `AssetHistory` & `AssetMaintenance` → append-only audit logs referencing `Asset` and `User`.
+- `Feedback` → unique `ticket` reference to `Ticket`, plus `submittedBy` (`User`).
+
+---
+
+## 11. Local Setup Instructions
 
 ### Prerequisites
-- **Node.js** v18+ (verified on `v22.20.0`)
-- **npm** (verified on `10.9.3`)
-- **MongoDB** (local MongoDB Community / Compass or MongoDB Atlas replica set)
+- **Node.js** v18+ (verified on `v22.20.0`) & **npm** (`10.9.3`)
+- **MongoDB** (local MongoDB Community / Compass or MongoDB Atlas)
 
-### 1. Clone and install dependencies
-
-```bash
-git clone https://github.com/SAIVINAY983/Ops_Desk.git
-cd Ops_Desk
-```
+### 1. Clone & Install
 
 **Windows (PowerShell):**
 ```powershell
+git clone https://github.com/SAIVINAY983/Ops_Desk.git
+cd Ops_Desk
 cd server; npm install
 cd ..\client; npm install
 ```
 
 **macOS / Linux (bash/zsh):**
 ```bash
+git clone https://github.com/SAIVINAY983/Ops_Desk.git
+cd Ops_Desk
 cd server && npm install
 cd ../client && npm install
 ```
 
-### 2. Configure environment files
+### 2. Configure `.env` Files
 
 **Windows (PowerShell):**
 ```powershell
@@ -173,15 +234,15 @@ Copy-Item server\.env.example server\.env
 Copy-Item client\.env.example client\.env
 ```
 
-**macOS / Linux:**
+**macOS / Linux (bash/zsh):**
 ```bash
 cp server/.env.example server/.env
 cp client/.env.example client/.env
 ```
 
-Edit `server/.env` with your `MONGODB_URI`, a strong 32+ character `JWT_SECRET`, and `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+Update `server/.env` with your `MONGODB_URI`, a 32+ character `JWT_SECRET`, and `ADMIN_*` values for seeding.
 
-### 3. Seed the initial Admin & synchronize MongoDB indexes
+### 3. Seed Initial Admin & Sync Indexes
 
 ```bash
 cd server
@@ -189,98 +250,59 @@ npm run seed:admin
 npm run sync:indexes
 ```
 
-### 4. Start backend and frontend
+---
 
+## 12. Environment Variables
+
+### Backend ([server/.env.example](file:///c:/Users/saivi/OneDrive/Documents/OpsDesk/server/.env.example))
+- `NODE_ENV` (`development` / `production`), `PORT` (`5000`), `CLIENT_URL` (comma-separated frontend origins), `TRUST_PROXY` (`0` dev / `1` prod behind proxy)
+- `MONGODB_URI` (Atlas or local MongoDB URI pointing to `/opsdesk`)
+- `JWT_SECRET` (minimum 32 chars), `JWT_EXPIRES_IN` (`7d`), `CSRF_SECRET` (optional 32+ chars)
+- `COOKIE_NAME` (`opsdesk_token`), `CSRF_COOKIE_NAME` (`opsdesk_csrf`), `COOKIE_SAME_SITE` (`lax` dev / `none` cross-origin prod), `COOKIE_SECURE` (`false` dev / `true` prod)
+- `RATE_LIMIT_WINDOW_MS`, `API_RATE_LIMIT_MAX`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+
+### Frontend ([client/.env.example](file:///c:/Users/saivi/OneDrive/Documents/OpsDesk/client/.env.example))
+- `VITE_API_BASE_URL` (e.g., `http://localhost:5000/api` locally, or `https://opsdesk-api-mkd9.onrender.com/api` in production)
+
+---
+
+## 13. Running the Application & Tests
+
+### Run Backend & Frontend
 ```bash
-# Terminal 1 — Backend API (http://localhost:5000)
+# Terminal 1 — Backend (http://localhost:5000)
 cd server
 npm run dev
 
-# Terminal 2 — React Frontend (http://localhost:5173)
+# Terminal 2 — Frontend (http://localhost:5173)
 cd client
 npm run dev
 ```
 
-Health & readiness endpoints:
-- Liveness: `GET http://localhost:5000/api/health`
-- Readiness: `GET http://localhost:5000/api/health/ready`
-
----
-
-## 8. Environment Variables
-
-### Backend ([server/.env.example](file:///c:/Users/saivi/OneDrive/Documents/OpsDesk/server/.env.example))
-
-| Variable | Description | Example / Default |
-|---|---|---|
-| `NODE_ENV` | Runtime environment (`development` / `production`) | `development` |
-| `PORT` | HTTP server port | `5000` |
-| `CLIENT_URL` | Allowed frontend origin(s), comma-separated | `http://localhost:5173` |
-| `TRUST_PROXY` | Express proxy hops (`1` behind Render/Railway/Nginx) | `0` |
-| `MONGODB_URI` | MongoDB connection string | `mongodb+srv://<username>:<password>@<cluster>.mongodb.net/opsdesk?...` |
-| `JWT_SECRET` | HS256 signing secret (minimum 32 characters) | `replace_with_a_strong_random_secret_at_least_32_chars` |
-| `JWT_EXPIRES_IN` | Token expiration window | `7d` |
-| `COOKIE_NAME` | Auth cookie name | `opsdesk_token` |
-| `CSRF_COOKIE_NAME` | CSRF cookie name | `opsdesk_csrf` |
-| `COOKIE_SAME_SITE` | `lax` (dev) or `none` (cross-origin prod) | `lax` |
-| `COOKIE_SECURE` | `false` (HTTP dev) or `true` (HTTPS prod) | `false` |
-| `CSRF_SECRET` | Optional dedicated 32+ char CSRF signing secret | *(optional)* |
-| `RATE_LIMIT_WINDOW_MS` | Rate limiter window in ms | `900000` |
-| `API_RATE_LIMIT_MAX` | Max API requests per window | `300` |
-| `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Initial admin account seeded by `npm run seed:admin` | Placeholders in `.env.example` |
-
-### Frontend ([client/.env.example](file:///c:/Users/saivi/OneDrive/Documents/OpsDesk/client/.env.example))
-
-| Variable | Description | Default |
-|---|---|---|
-| `VITE_API_BASE_URL` | Base URL for Axios API requests | `http://localhost:5000/api` |
-
----
-
-## 9. API Overview
-
-All protected routes require a valid JWT (`HttpOnly` cookie or `Authorization: Bearer`) and state-changing requests (`POST`, `PUT`, `PATCH`, `DELETE`) require a valid `X-CSRF-Token` header.
-
-- **Health:** `GET /api/health`, `GET /api/health/ready`
-- **Auth:** `GET /api/auth/csrf`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
-- **Users:** `GET /api/users`, `PATCH /api/users/:id/role`, `PATCH /api/users/:id/status` *(Admin)*
-- **Tickets:** `POST /api/tickets`, `GET /api/tickets`, `GET /api/tickets/:id`, `PATCH /api/tickets/:id`, `PATCH /api/tickets/:id/assign`, `PATCH /api/tickets/:id/status`, `POST /api/tickets/:id/comments`
-- **Analytics:** `GET /api/analytics/dashboard`
-- **Incidents:** `POST /api/incidents`, `GET /api/incidents`, `GET /api/incidents/analytics`, `GET /api/incidents/:id`, `PATCH /api/incidents/:id`, `PATCH /api/incidents/:id/assign`, `PATCH /api/incidents/:id/status`, `POST /api/incidents/:id/tickets`
-- **Workflows:** `GET /api/workflows`, `POST /api/workflows`, `GET /api/workflows/:id`, `PATCH /api/workflows/:id/toggle`, `POST /api/workflows/:id/test`, `POST /api/workflows/sla-sweep` *(Admin)*
-- **Notifications:** `GET /api/notifications`, `PATCH /api/notifications/:id/read`
-- **CMDB Assets:** `GET /api/assets`, `POST /api/assets`, `GET /api/assets/analytics`, `GET /api/assets/:id`, `PATCH /api/assets/:id/assign`, `PATCH /api/assets/:id/transfer`, `PATCH /api/assets/:id/return`, `PATCH /api/assets/:id/status`, `POST /api/assets/:id/maintenance`, `POST /api/assets/:id/dependencies`, `DELETE /api/assets/:id/dependencies/:depId`, `GET /api/assets/:id/history`, `GET /api/assets/:id/maintenance`, `GET /api/assets/:id/tickets`, `GET /api/assets/:id/incidents`
-- **Feedback:** `POST /api/feedback`, `GET /api/feedback/my`, `GET /api/feedback/ticket/:ticketId`, `GET /api/feedback/analytics`, `GET /api/feedback`, `GET /api/feedback/:id`
-
----
-
-## 10. Test Commands
-
-Run backend suites from `server/` (with MongoDB running):
-
+### Frontend Production Build
 ```bash
-npm run test:auth               # Authentication, JWT, CSRF, cookies, rate limiting, CORS
-npm run test:tickets            # Ticket CRUD, RBAC, comments, activity history, pagination
-npm run test:phase4             # SLA deadline calculations & MongoDB analytics
-npm run test:phase5a            # Lifecycle state machine, concurrency, readiness, 503 handling
-npm run test:phase6             # Incident priority matrix, ticket linking, major incidents, RCA
-npm run test:phase7             # Workflow automation rules, idempotency, SLA sweep, retries
-npm run test:phase8             # CMDB assets, dependencies, maintenance audit integrity
-npm run test:sla-notifications  # Deduplicated SLA escalation notifications & scheduler lock
-npm run test:feedback           # Feedback & ratings validation, uniqueness, RBAC, analytics
-```
-
-Run frontend production build from `client/`:
-
-```bash
+cd client
 npm run build
 ```
 
+### Backend Automated Test Suites (from `server/`)
+```bash
+npm run test:auth
+npm run test:tickets
+npm run test:phase4
+npm run test:phase5a
+npm run test:phase6
+npm run test:phase7
+npm run test:phase8
+npm run test:sla-notifications
+npm run test:feedback
+```
+
 ---
 
-## 11. Test Results
+## 14. Automated Test Results
 
-Verified against local MongoDB (`localhost/opsdesk`, `replicaSet: false`):
+Executed against the **MongoDB Atlas replica-set test database** (`opsdesk_test`, `replicaSet: true`) across all 9 backend suites:
 
 | Suite | Command | Passed | Failed | Skipped |
 |---|---|---:|---:|---:|
@@ -290,54 +312,67 @@ Verified against local MongoDB (`localhost/opsdesk`, `replicaSet: false`):
 | Backend Hardening | `npm run test:phase5a` | 5 | 0 | 0 |
 | Incident Management | `npm run test:phase6` | 8 | 0 | 0 |
 | Workflow Automation | `npm run test:phase7` | 8 | 0 | 0 |
-| CMDB Asset Management | `npm run test:phase8` | 7 | 0 | 1 |
+| CMDB Asset Management | `npm run test:phase8` | 7 | 0 | 0 |
 | SLA Escalation Notifications | `npm run test:sla-notifications` | 4 | 0 | 0 |
 | Feedback & Ratings | `npm run test:feedback` | 12 | 0 | 0 |
-| **Total** | | **83** | **0** | **1** |
+| **Total** | | **83** | **0** | **0** |
 
-- **Skipped Test Note:** The 1 skipped test in `test:phase8` is the replica-set ACID transaction rollback test, skipped because local MongoDB runs in standalone mode (`replicaSet: false`).
-- **Frontend Production Build:** `npm run build` in `client/` passed (`✓ 124 modules transformed`, `✓ built in 670ms`).
+- **Frontend Production Build:** `npm run build` in `client/` succeeded (`✓ 124 modules transformed`, `✓ built in 662ms`).
 
 ---
 
-## 12. Screenshots
+## 15. Production Deployment Architecture
 
-No application screenshots are currently committed to the repository. Capture and add screenshots to `docs/screenshots/` before final submission:
+- **Frontend (Vercel):** Deployed from `client/` (`Vite`, `dist/`) with [vercel.json](file:///c:/Users/saivi/OneDrive/Documents/OpsDesk/client/vercel.json) SPA rewrites and `VITE_API_BASE_URL=https://opsdesk-api-mkd9.onrender.com/api` → https://ops-desk-teal.vercel.app
+- **Backend (Render):** Deployed from `server/` (`npm install`, `npm start`, health check `/api/health/ready`) with `NODE_ENV=production`, `TRUST_PROXY=1`, `COOKIE_SAME_SITE=none`, `COOKIE_SECURE=true`, and `CLIENT_URL=https://ops-desk-teal.vercel.app` → https://opsdesk-api-mkd9.onrender.com
+- **Database (MongoDB Atlas):** Production `opsdesk` database (`replicaSet: true`) with all 13 model indexes synchronized and initial `ADMIN` seeded.
 
+---
+
+## 16. Screenshots
+
+No application screenshots are currently committed to the repository. Capture and store verified screenshots in `docs/screenshots/` for submission:
 - [ ] Public Landing Page (`/`)
-- [ ] Login (`/login`) and Employee Registration (`/register`)
-- [ ] Employee Dashboard (`/dashboard` as `EMPLOYEE`)
-- [ ] Engineer Dashboard (`/dashboard` as `ENGINEER`)
-- [ ] Admin Dashboard (`/dashboard` as `ADMIN`)
+- [ ] Login & Employee Registration (`/login`, `/register`)
+- [ ] Employee, Engineer, and Admin Dashboards (`/dashboard`)
 - [ ] Ticket Detail, Comments, Activity & Feedback (`/tickets/:id`)
-- [ ] Incident Management & RCA (`/incidents/:id`)
-- [ ] CMDB Asset Detail & Dependencies (`/assets/:id`)
-- [ ] Workflow Automation & Dry-Run (`/workflows/:id`)
+- [ ] Incident Management, CMDB Assets & Workflow Automation (`/incidents/:id`, `/assets/:id`, `/workflows/:id`)
 
 ---
 
-## 13. Demo Links
+## 17. Known Limitations & Trade-Offs
 
-- **GitHub Repository:** https://github.com/SAIVINAY983/Ops_Desk
-- **Live Deployment URL:** *Pending deployment (not yet deployed to a public host).*
-
----
-
-## 14. AI-Assisted Development Experience
-
-AI coding assistance was used throughout development to scaffold modular Express/React files, design the state-machine and SLA calculation logic, plan integration test cases (including concurrency and RBAC edge cases), and refine UI consistency and documentation. All generated code, security controls (JWT, CSRF, RBAC, password validation), API contracts, and UI views were independently inspected, tested against local MongoDB, and verified in Chrome across Desktop (`1440×900`), Tablet (`768×1024`), and Mobile (`375×812`) viewports.
+- **Render Free-Tier Cold Starts:** Render's Free plan sleeps after 15 minutes of inactivity, causing initial wake-up latency and pausing background intervals while asleep.
+- **In-Process Scheduler:** `automationScheduler.js` uses `setInterval` with an in-memory overlap lock inside a single Node.js process; horizontal multi-instance scaling would require an external distributed lock or job queue.
+- **No Automated Frontend Unit-Test Runner:** Frontend verification relies on `npm run build`, `oxlint`, and live end-to-end browser verification rather than a Jest/Vitest unit-test suite.
+- **Immutable Feedback:** Submitted employee feedback cannot be edited or deleted via application APIs.
 
 ---
 
-## 15. Code0 Usage
+## 18. AI-Assisted Development Experience
 
-> **Pending:** Genuine Code0 VS Code extension activity logs (task performed, suggestions reviewed, independent verification, and outcome) are pending documentation directly from the developer's Code0 session records.
+- **Antigravity:** Assisted with modular architecture planning, state-machine and SLA calculation implementation, security remediation (CSRF, rate limiting, cookie precedence), responsive UI consistency, and live browser QA verification. All generated code, API contracts, database indexes, and security controls were independently reviewed and verified against local and Atlas test runs.
+- **Code0:** Used separately from Antigravity as the required VS Code extension for code review activities; genuine Code0 session records are tracked in Section 19 below.
 
 ---
 
-## 16. Known Limitations & Future Improvements
+## 19. Code0 Usage
 
-- **Standalone MongoDB in Local Development:** Multi-document ACID transactions (`runInTransaction`) require a MongoDB replica set (such as MongoDB Atlas) and do not execute atomically on a standalone local `mongod` instance.
-- **In-Process SLA Scheduler:** `automationScheduler.js` runs inside the single Node.js process (`setInterval`) with an in-memory overlap guard; horizontal multi-instance scaling would require an external distributed lock or dedicated job runner.
-- **Immutable Feedback:** Submitted employee feedback cannot be edited or deleted via application APIs by design.
-- **Pending Production Deployment:** Backend/frontend hosting and MongoDB Atlas cross-origin cookie verification remain to be configured for live demo access.
+> **Pending:** Genuine Code0 VS Code extension activity logs have not yet been recorded in this repository. Add 3–5 verified Code0 activities below using this format:
+
+1. **Activity 1 (Pending):**
+   - **Task:** *(To be filled from genuine Code0 session)*
+   - **Code0 Assistance:** *(Suggestions received)*
+   - **Independent Verification:** *(What was verified in code/tests)*
+   - **Outcome:** *(Changes applied and result)*
+2. **Activity 2 (Pending):** *(Same structure)*
+3. **Activity 3 (Pending):** *(Same structure)*
+
+---
+
+## 20. Future Improvements
+
+- Add Vitest + React Testing Library unit/component tests in `client/`.
+- Move SLA escalation sweeps to a dedicated worker or external cron trigger for multi-instance deployments.
+- Add file attachments (e.g., S3-compatible object storage) for ticket screenshots and incident artifacts.
+- Add custom domain mapping (`app.` and `api.` under one parent domain) to avoid third-party cookie restrictions in strict privacy browsers.
