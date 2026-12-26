@@ -331,12 +331,44 @@ Executed against the **MongoDB Atlas replica-set test database** (`opsdesk_test`
 
 ## 16. Screenshots
 
-No application screenshots are currently committed to the repository. Capture and store verified screenshots in `docs/screenshots/` for submission:
-- [ ] Public Landing Page (`/`)
-- [ ] Login & Employee Registration (`/login`, `/register`)
-- [ ] Employee, Engineer, and Admin Dashboards (`/dashboard`)
-- [ ] Ticket Detail, Comments, Activity & Feedback (`/tickets/:id`)
-- [ ] Incident Management, CMDB Assets & Workflow Automation (`/incidents/:id`, `/assets/:id`, `/workflows/:id`)
+All screenshots below were captured directly from the live production deployment (`https://ops-desk-teal.vercel.app`).
+
+### Landing Page
+![OpsDesk Enterprise Landing Page](docs/screenshots/01-landing-page.png)
+*Full-page isometric enterprise landing page showcasing OpsDesk capabilities, role previews, SLA engine, and security architecture.*
+
+### Role-Based Dashboards
+![Employee Dashboard](docs/screenshots/02-employee-dashboard.png)
+*Employee workspace showing personalized welcome banner, support request CTA, KPI summary cards, and recent tickets.*
+
+![Engineer Dashboard](docs/screenshots/03-engineer-dashboard.png)
+*Engineer operational workspace displaying assigned ticket counts, priority/status breakdown charts, and action queue.*
+
+![Admin Dashboard](docs/screenshots/04-admin-dashboard.png)
+*Admin operations control centre with organization-wide ticket KPIs, distribution charts, and engineer workload table.*
+
+### Ticket Management
+![Ticket Management Queue](docs/screenshots/05-ticket-management.png)
+*Role-scoped ticket listing with search, category/priority/status/SLA filters, and pagination.*
+
+![Ticket Details and Timeline](docs/screenshots/06-ticket-details.png)
+*Ticket detail view featuring SLA deadline tracking, comments, chronological activity timeline, and admin/engineer controls.*
+
+### Incident Management
+![Incident Management](docs/screenshots/07-incident-management.png)
+*Incident management view displaying Impact × Urgency priority calculation, Major Incident status, and SLA tracking.*
+
+### Asset and CMDB
+![IT Asset and CMDB Management](docs/screenshots/08-asset-management.png)
+*CMDB asset inventory listing hardware and software assets, assignment ownership, lifecycle status, and registration controls.*
+
+### Workflow Automation
+![Workflow Automation](docs/screenshots/09-workflow-automation.png)
+*Admin workflow automation console for creating trigger-condition-action rules, toggling active state, and running SLA sweeps.*
+
+### Feedback and Analytics
+![Feedback and Ratings Analytics](docs/screenshots/10-feedback-analytics.png)
+*Admin service feedback management view with average rating, response count, rating distribution, and filtered feedback log.*
 
 ---
 
