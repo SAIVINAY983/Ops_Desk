@@ -302,6 +302,40 @@ npm run test:validators
 
 ---
 
+## Docker Containerization (Local Full-Stack)
+
+OpsDesk includes production-oriented container definitions ([`server/Dockerfile`](server/Dockerfile), [`client/Dockerfile`](client/Dockerfile), [`client/nginx.conf`](client/nginx.conf), and [`docker-compose.yml`](docker-compose.yml)) that run the React/Nginx frontend and Express API locally while connecting directly to **MongoDB Atlas**.
+
+### Prerequisites
+- Docker Desktop (Docker Engine + Docker Compose v2)
+- `server/.env` configured with your MongoDB Atlas `MONGODB_URI` and `JWT_SECRET` (secrets are injected at runtime via `env_file` and never baked into images)
+
+### Build & Start
+```bash
+docker compose build
+docker compose up -d
+```
+
+- **Frontend (Nginx):** `http://localhost:8080` (reverse-proxies `/api/` to `http://server:5000`)
+- **Backend API:** `http://localhost:5050/api/health/ready` (internal container port `5000` on `server`)
+
+### Logs & Shutdown
+```bash
+docker compose ps
+docker compose logs -f
+docker compose down
+```
+
+### Troubleshooting
+- **Windows OneDrive `invalid file request` during build:** If your repository is inside a OneDrive-synced folder, BuildKit can fail on cloud reparse points. Build with the classic context builder:
+  ```powershell
+  $env:DOCKER_BUILDKIT='0'; $env:COMPOSE_BAKE='false'; docker compose build
+  ```
+- **Server container stays `unhealthy`:** Check `docker compose logs server` and verify your current IP is allowed in MongoDB Atlas **Network Access** and `MONGODB_URI` + `JWT_SECRET` (≥ 32 chars) are set in `server/.env`.
+- **Login/CSRF fails on `http://localhost:8080`:** `docker-compose.yml` sets `CLIENT_URL=http://localhost:8080`, `COOKIE_SAME_SITE=lax`, and `COOKIE_SECURE=false` for local HTTP Docker testing; ensure you access the app via `http://localhost:8080` rather than `127.0.0.1:8080`.
+
+---
+
 ## 14. Automated Test Results
 
 Executed against the **MongoDB Atlas replica-set test database** (`opsdesk_test`, `replicaSet: true`) across all 9 backend suites:
