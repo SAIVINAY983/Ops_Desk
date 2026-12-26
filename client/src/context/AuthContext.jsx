@@ -12,6 +12,7 @@ export const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const hydrateSession = useCallback(async () => {
     setLoading(true);
@@ -37,18 +38,21 @@ export const AuthProvider = ({ children }) => {
   }, [hydrateSession]);
 
   const login = async (credentials) => {
+    setIsLoggingOut(false);
     const res = await loginRequest(credentials);
     setUser(res.data?.user || null);
     return res.data?.user;
   };
 
   const register = async (payload) => {
+    setIsLoggingOut(false);
     const res = await registerRequest(payload);
     setUser(res.data?.user || null);
     return res.data?.user;
   };
 
   const logout = async () => {
+    setIsLoggingOut(true);
     try {
       await logoutRequest();
     } finally {
@@ -62,6 +66,7 @@ export const AuthProvider = ({ children }) => {
       value={{
         user,
         loading,
+        isLoggingOut,
         isAuthenticated: Boolean(user),
         login,
         register,
